@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cozy K.C Car Wash — Get Cozy with us</title>
+  <meta name="description" content="Cozy K.C Car Wash: exterior washes, full washes, interior cleaning and premium detailing. Book online and join Cozy Deals for a three-month free-wash trial.">
+  <meta name="theme-color" content="#0B2545">
+  <meta property="og:title" content="Cozy K.C Car Wash — Get Cozy with us">
+  <meta property="og:description" content="We make clean cars feel brand new. Book your wash online.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div id="site-header"></div>
+
+  <main id="main">
+    <section class="hero" id="home" aria-labelledby="hero-title">
+      <div class="container hero-grid">
+        <div>
+          <div class="lockup">
+            <img src="assets/logo.svg" width="56" height="56" alt="">
+            <div><b>Cozy K.C Car Wash</b><span>Get Cozy with us.</span></div>
+          </div>
+          <h1 id="hero-title">We make clean cars feel brand new.</h1>
+          <p class="lead">Careful hand washes, spotless interiors and showroom-finish detailing, all in one friendly place. Pick your service, choose a time that suits you and we'll take it from there.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="book.html">Book Your Wash</a>
+            <a class="btn btn-ghost-light" href="#services">Explore Our Services</a>
+          </div>
+        </div>
+        <div class="hero-art">
+          <img src="assets/img/hero.svg" width="400" height="260" alt="Illustration of a sparkling clean car" fetchpriority="high">
+          <div class="deal-mini">
+            <div><b>Cozy Deals</b><small>3-month free-wash trial for R250</small></div>
+            <a href="#deals">Learn more</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="services" aria-labelledby="services-title">
+      <div class="container">
+        <div class="sec-head">
+          <p class="eyebrow">Our services</p>
+          <h2 id="services-title">A wash for every car and every day</h2>
+          <p class="lead">Prices start from the amount shown and depend on your vehicle size. You'll see your estimate as you book.</p>
+        </div>
+        <div class="grid services" id="service-grid"></div>
+      </div>
+    </section>
+
+    <section class="section alt" id="about" aria-labelledby="about-title">
+      <div class="container split">
+        <div>
+          <p class="eyebrow">About us</p>
+          <h2 id="about-title">Getting your car clean should feel cozy</h2>
+          <p>Cozy K.C Car Wash is a car wash and detailing business built around one idea: looking after your vehicle should be easy, friendly and well done. We take the time to do the small things properly, so you drive away happy.</p>
+          <div class="values">
+            <div><b>Quality you can see</b><span>Careful hands and a close finish, every time.</span></div>
+            <div><b>Clear pricing</b><span>Know your estimate before you book.</span></div>
+            <div><b>Friendly service</b><span>Simple booking and a warm welcome.</span></div>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>Opening hours</h3>
+          <table class="hours" id="hours"><caption class="sr">Opening hours</caption></table>
+          <p class="hint" style="margin-top:.8rem">Closed on public holidays and shutdown days shown in our latest news.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="deals" aria-labelledby="deals-title">
+      <div class="container">
+        <div class="deals">
+          <div>
+            <p class="eyebrow">Cozy Deals membership</p>
+            <h2 id="deals-title">Join once. Enjoy a three-month free-wash trial.</h2>
+            <p>Cozy Deals is our optional membership. It's entirely your choice: you can book any service without it.</p>
+            <p class="big-price" id="deals-price"></p>
+            <ul class="benefits" id="deals-benefits"></ul>
+            <a class="btn btn-primary" href="#" data-auth="register">Register to join Cozy Deals</a>
+            <p class="hint" style="margin-top:.9rem;color:#9FB6CE">Your membership starts only after your payment has been successfully verified.</p>
+          </div>
+          <div>
+            <div class="member-card" id="member-card" aria-label="Example membership card"></div>
+            <ul class="rules" id="deals-rules" aria-label="Membership rules"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section alt" id="news" aria-labelledby="news-title">
+      <div class="container">
+        <div class="sec-head">
+          <p class="eyebrow">News &amp; updates</p>
+          <h2 id="news-title">The latest from Cozy K.C</h2>
+          <p class="lead">Official announcements, offers and trading hours, straight from our team.</p>
+        </div>
+        <div class="chips" id="news-filter" role="group" aria-label="Filter announcements by category"></div>
+        <div class="grid news-grid" id="news-list" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="section" id="contact" aria-labelledby="contact-title">
+      <div class="container split">
+        <div>
+          <p class="eyebrow">Contact</p>
+          <h2 id="contact-title">Questions? Say hello.</h2>
+          <p class="lead" style="color:var(--mute)">We'd love to hear from you. Call, email or send us a message.</p>
+          <ul class="contact-list" id="contact-list"></ul>
+        </div>
+        <form class="panel" data-form="contact" novalidate>
+          <h3>Send us a message</h3>
+          <div class="field"><label for="c-name">Your name</label>
+            <input id="c-name" name="c-name" data-rule="name" autocomplete="name" required aria-describedby="c-name-e"><p class="err" id="c-name-e" role="alert" hidden></p></div>
+          <div class="field"><label for="c-email">Email address</label>
+            <input id="c-email" name="c-email" type="email" data-rule="email" autocomplete="email" required aria-describedby="c-email-e"><p class="err" id="c-email-e" role="alert" hidden></p></div>
+          <div class="field"><label for="c-message">Message</label>
+            <textarea id="c-message" name="c-message" rows="4" data-rule="message" required aria-describedby="c-message-e"></textarea><p class="err" id="c-message-e" role="alert" hidden></p></div>
+          <button class="btn btn-dark" type="submit">Send message</button>
+          <p class="hint" style="margin-top:.8rem">This opens your email app with your message ready to send.</p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+  <noscript><p style="padding:1rem;text-align:center">Please turn on JavaScript to see our services and book online.</p></noscript>
+  <script src="js/data.js"></script>
+  <script src="js/site.js"></script>
+  <script src="js/home.js"></script>
+</body>
+</html>
