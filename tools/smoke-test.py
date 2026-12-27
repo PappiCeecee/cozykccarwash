@@ -53,6 +53,11 @@ with sync_playwright() as p:
         attrs = pg.evaluate("() => { const a = document.querySelector('.footer-credit a'); return a && { h: a.getAttribute('href'), t: a.target, rel: a.rel, ti: a.title, al: a.getAttribute('aria-label'), tag: a.dataset.tag, txt: a.textContent } }")
         check(f'ROASOD credit on {path}', attrs == {'h': 'https://roasod.vercel.app', 't': '_blank', 'rel': 'noopener', 'ti': 'ROASOD', 'al': 'Powered by ROASOD', 'tag': 'Roasod-websites', 'txt': 'ROASOD'}, attrs)
         check(f'footer links on {path}', pg.locator('.site-footer a[href="legal.html#privacy"]').count() == 1 and pg.locator('.site-footer a[href="legal.html#terms"]').count() == 1)
+        # logos: header + footer (+ hero on home) must actually load; favicon + touch icon declared
+        pg.evaluate("() => Promise.all([...document.images].map(i => i.decode().catch(() => {})))")
+        logos = pg.evaluate("() => [...document.querySelectorAll('.brand img, .f-brand img, .hero-logo')].map(i => i.naturalWidth)")
+        check(f'logos load on {path}', len(logos) == (3 if path == 'index.html' else 2) and all(w > 0 for w in logos), logos)
+        check(f'favicon + touch icon on {path}', pg.locator('link[rel="icon"][href$="favicon.ico"]').count() == 1 and pg.locator('link[rel="apple-touch-icon"]').count() == 1)
 
     # ---- home page ----
     pg = page_for('index.html')
@@ -142,8 +147,13 @@ with sync_playwright() as p:
     pg.evaluate("([d, t]) => { const b = JSON.parse(localStorage.getItem('ckc.bookings')); b[1].status = 'Cancelled'; localStorage.setItem('ckc.bookings', JSON.stringify(b)) }", [day, t0])
     pg.fill('#date', ''); pg.fill('#date', day)
     check('cancelled booking frees the slot', pg.locator(f'.slot[data-time="{t0}"]').is_enabled())
-    pg.fill('#date', '2026-12-25')
-    check('closed date shows message, no slots', pg.locator('.slot').count() == 0 and 'closed' in pg.locator('#slots').inner_text().lower())
+    # next closed date still inside the booking window (a fixed date goes stale once it is past)
+    closed = pg.evaluate("COZY.closedDates.find(d => d >= ymd(new Date()) && d <= ymd(addDays(new Date(), COZY.bookAheadDays)))")
+    if closed:
+        pg.fill('#date', closed)
+        check('closed date shows message, no slots', pg.locator('.slot').count() == 0 and 'closed' in pg.locator('#slots').inner_text().lower())
+    else:
+        print('SKIP closed date check: no upcoming closed date in COZY.closedDates')
 
     # ---- responsive: no horizontal scroll, mobile nav works ----
     for path in ['index.html', 'book.html?service=full', 'legal.html']:

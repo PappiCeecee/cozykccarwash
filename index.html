@@ -9,7 +9,10 @@
   <meta property="og:title" content="Cozy K.C Car Wash — Get Cozy with us">
   <meta property="og:description" content="We make clean cars feel brand new. Book your wash online.">
   <meta property="og:type" content="website">
-  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <!-- TODO(owner): once the live domain is known, make og:image absolute (https://your-domain/assets/logo/og-image.png) -->
+  <meta property="og:image" content="assets/logo/og-image.png">
+  <link rel="icon" href="assets/logo/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="assets/logo/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&display=swap">
@@ -23,10 +26,7 @@
     <section class="hero" id="home" aria-labelledby="hero-title">
       <div class="container hero-grid">
         <div>
-          <div class="lockup">
-            <img src="assets/logo.svg" width="56" height="56" alt="">
-            <div><b>Cozy K.C Car Wash</b><span>Get Cozy with us.</span></div>
-          </div>
+          <img class="hero-logo" src="assets/logo/logo-640.webp" width="360" height="170" alt="Cozy K.C Car Wash — Get Cozy with us" fetchpriority="high">
           <h1 id="hero-title">We make clean cars feel brand new.</h1>
           <p class="lead">Careful hand washes, spotless interiors and showroom-finish detailing, all in one friendly place. Pick your service, choose a time that suits you and we'll take it from there.</p>
           <div class="cta-row">

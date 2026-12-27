@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Cozy K.C Car Wash logo">
-  <rect width="64" height="64" rx="16" fill="#0B2545"/>
-  <path d="M32 13S18 29 18 39a14 14 0 0 0 28 0C46 29 32 13 32 13Z" fill="#2EC4D6"/>
-  <path d="M25 40a7 7 0 0 0 5 6" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="2.6" stroke-linecap="round"/>
-  <path transform="translate(47 17)" d="M0-7 2-2 7 0 2 2 0 7-2 2-7 0-2-2Z" fill="#E3C15A"/>
-</svg>

@@ -34,7 +34,8 @@ Nothing is sent to a server yet. Phase 1 stores accounts and bookings **in the v
 4. **Cozy Deals rules.** Proposed defaults: R250 once-off, no auto-renewal, 6 free Exterior Washes, one per 14 days, standard prices after the 3 months. Confirm or change them (`deals` in `data.js`, and the wording in `legal.html`).
 5. Photography. The images are original illustrations. Drop real photos into `assets/img/` and change each `img` path in `js/data.js` (and the hero `<img>` in `index.html`). `node tools/make-art.js` regenerates the illustrations.
 6. Have a South African legal adviser review `legal.html` (POPIA).
-7. Add the live domain: `<link rel="canonical">`, `robots.txt`, `sitemap.xml`.
+7. Add the live domain: `<link rel="canonical">`, `robots.txt`, `sitemap.xml`, and make the `og:image` URL in `index.html` absolute (`https://your-domain/assets/logo/og-image.png`) so link previews work.
+8. Logo: the supplied artwork is in `assets/logo/` (`logo.png` is the full-size transparent master; `logo-240.webp` / `logo-640.webp` are the page sizes; favicon, touch and share images are generated from it). The original file is kept in `brand/`; it had a checkerboard baked into the pixels instead of real transparency, so the background was cut out. A transparent PNG or SVG from the designer would be cleaner, and a square icon-only mark would make a sharper favicon.
 
 ## Check it
 

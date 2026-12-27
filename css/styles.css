@@ -46,7 +46,7 @@ a { color: var(--aqua-d); }
 .site-header.scrolled { box-shadow: var(--sh); }
 .bar { display: flex; align-items: center; gap: 1rem; min-height: 68px; }
 .brand { display: flex; align-items: center; gap: .65rem; text-decoration: none; color: var(--navy); font-size: 1.05rem; line-height: 1.1; white-space: nowrap; }
-.brand img { border-radius: 11px; }
+.brand img { height: 56px; width: auto; display: block; }
 .nav-toggle { margin-left: auto; width: 44px; height: 44px; border: 1px solid var(--line); background: #fff; border-radius: 10px; display: grid; place-items: center; cursor: pointer; }
 .nav-toggle span, .nav-toggle span::before, .nav-toggle span::after { display: block; width: 20px; height: 2px; background: var(--navy); border-radius: 2px; content: ""; transition: transform .2s, background .2s; }
 .nav-toggle span { position: relative; }
@@ -72,10 +72,7 @@ a { color: var(--aqua-d); }
 .hero { background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 100%); color: #fff; padding: 2.75rem 0 4rem; overflow: hidden; }
 .hero-grid { display: grid; gap: 2.5rem; align-items: center; }
 .hero h1 { color: #fff; }
-.lockup { display: flex; align-items: center; gap: .8rem; margin-bottom: 1.5rem; }
-.lockup img { border-radius: 14px; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .22); }
-.lockup b { display: block; font-size: 1.1rem; line-height: 1.2; }
-.lockup span { color: var(--gold); font-size: .92rem; font-weight: 500; }
+.hero-logo { display: block; width: min(360px, 85%); height: auto; margin-bottom: 1.5rem; }
 .hero .lead { color: #C9D8E8; font-size: 1.1rem; max-width: 34rem; }
 .cta-row { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 1.75rem; }
 .hero-art { position: relative; }
@@ -213,7 +210,7 @@ dialog::backdrop { background: rgba(11, 37, 69, .6); }
 .site-footer a:hover { text-decoration: underline; }
 .site-footer ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
 .f-brand { display: flex; align-items: center; gap: .7rem; color: #fff; font-weight: 700; font-size: 1.1rem; margin-bottom: .8rem; }
-.f-brand img { border-radius: 11px; }
+.f-brand img { height: 72px; width: auto; display: block; }
 .site-footer .tagline { color: var(--gold); font-weight: 600; margin: .75rem 0; }
 .socials { display: flex; flex-wrap: wrap; gap: .5rem 1.1rem; }
 .f-bottom { border-top: 1px solid rgba(255, 255, 255, .14); margin-top: 2.5rem; padding-top: 1.25rem; display: flex; flex-wrap: wrap; gap: .6rem 1.5rem; justify-content: space-between; align-items: center; font-size: .9rem; }
