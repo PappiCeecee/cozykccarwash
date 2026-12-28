@@ -54,7 +54,7 @@ with sync_playwright() as p:
         check(f'ROASOD credit on {path}', attrs == {'h': 'https://roasod.vercel.app', 't': '_blank', 'rel': 'noopener', 'ti': 'ROASOD', 'al': 'Powered by ROASOD', 'tag': 'Roasod-websites', 'txt': 'ROASOD'}, attrs)
         check(f'footer links on {path}', pg.locator('.site-footer a[href="legal.html#privacy"]').count() == 1 and pg.locator('.site-footer a[href="legal.html#terms"]').count() == 1)
         # logos: header + footer (+ hero on home) must actually load; favicon + touch icon declared
-        pg.evaluate("() => Promise.all([...document.images].map(i => i.decode().catch(() => {})))")
+        pg.evaluate("() => Promise.all([...document.querySelectorAll('.brand img, .f-brand img, .hero-logo')].map(i => i.decode().catch(() => {})))")
         logos = pg.evaluate("() => [...document.querySelectorAll('.brand img, .f-brand img, .hero-logo')].map(i => i.naturalWidth)")
         check(f'logos load on {path}', len(logos) == (3 if path == 'index.html' else 2) and all(w > 0 for w in logos), logos)
         check(f'favicon + touch icon on {path}', pg.locator('link[rel="icon"][href$="favicon.ico"]').count() == 1 and pg.locator('link[rel="apple-touch-icon"]').count() == 1)
@@ -161,6 +161,20 @@ with sync_playwright() as p:
             pg = page_for(path, w=w)
             over = pg.evaluate("() => document.documentElement.scrollWidth - innerWidth")
             check(f'no horizontal scroll {path} @{w}px', over <= 0, over)
+    # ---- logo fit: header logo has >= 6px air above/below and is crisp (file >= displayed size), hero logo stays in its column ----
+    for w in (320, 390, 768, 1039, 1040, 1280, 1920):
+        pg = page_for('index.html', w=w)
+        pg.evaluate("() => Promise.all([...document.querySelectorAll('.brand img, .f-brand img, .hero-logo')].map(i => i.decode().catch(() => {})))")
+        m = pg.evaluate("""() => { const r = s => document.querySelector(s).getBoundingClientRect(), img = document.querySelector('.brand img'), px = i => +i.currentSrc.match(/logo-(\\d+)/)[1]; // pixel width of the file the browser chose
+          const bar = r('.site-header .bar'), b = r('.brand img'), h = r('.hero-logo'), col = r('.hero .container');
+          const nav = document.querySelector('.nav');
+          return { top: b.top - bar.top, bottom: bar.bottom - b.bottom, left: b.left, hero: h.width, heroOk: h.left >= col.left - 1 && h.right <= col.right + 1,
+                   headerCrisp: px(img) >= b.width * devicePixelRatio - .5, heroCrisp: px(document.querySelector('.hero-logo')) >= h.width * devicePixelRatio - .5,
+                   wrapped: nav.getBoundingClientRect().height > 100 && getComputedStyle(nav).position === 'static'} }""")
+        check(f'header logo has room @{w}px', m['top'] >= 6 and m['bottom'] >= 6, m)
+        check(f'logo files are sharp enough @{w}px', m['headerCrisp'] and m['heroCrisp'], m)
+        check(f'hero logo inside its column @{w}px', m['heroOk'], m)
+        if w >= 1040: check(f'desktop menu stays on one row @{w}px', not m['wrapped'], m)
     pg = page_for('index.html', w=390)
     check('mobile menu hidden then opens', pg.locator('#nav').is_hidden())
     pg.get_by_role('button', name='Open menu').click()

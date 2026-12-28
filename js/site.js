@@ -73,7 +73,7 @@ const NAV = [['Home', 'index.html#home'], ['Our Services', 'index.html#services'
 function headerHTML() {
   const u = store.get('user', null);
   return `<header class="site-header"><div class="container bar">
-    <a class="brand" href="index.html#home" aria-label="${esc(COZY.name)} — home"><img src="assets/logo/logo-240.webp" width="119" height="56" alt=""></a>
+    <a class="brand" href="index.html#home" aria-label="${esc(COZY.name)} — home"><img src="assets/logo/logo-136.webp" srcset="assets/logo/logo-136.webp 136w, assets/logo/logo-272.webp 272w, assets/logo/logo-408.webp 408w" sizes="(min-width: 1040px) 136px, 110px" width="136" height="64" alt=""></a>
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav" aria-label="Open menu"><span></span></button>
     <nav class="nav" id="nav" aria-label="Main">
       ${NAV.map(([t, h]) => `<a class="link" href="${h}">${esc(t)}</a>`).join('')}
@@ -87,7 +87,7 @@ function footerHTML() {
   const c = COZY.contact;
   return `<footer class="site-footer"><div class="container">
     <div class="f-grid">
-      <div><div class="f-brand"><img src="assets/logo/logo-640.webp" width="153" height="72" alt="${esc(COZY.name)}"></div>
+      <div><div class="f-brand"><img src="assets/logo/logo-360.webp" srcset="assets/logo/logo-360.webp 360w, assets/logo/logo-720.webp 720w" sizes="153px" width="153" height="72" alt="${esc(COZY.name)}"></div>
         <p>A premium car wash and detailing business. Book online, join Cozy Deals and stay up to date with our latest news.</p>
         <p class="tagline">${esc(COZY.tagline)}</p>
         <div class="socials">${Object.entries(COZY.social).map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join('')}</div></div>
