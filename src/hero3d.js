@@ -1,4 +1,4 @@
-/* Cozy K.C Car Wash — 3D hero: a procedural white coupe on a lit showroom turntable.
+/* Cozy K.C Car Wash — 3D hero: a procedural white compact hatchback (original design) on a lit showroom turntable.
    Procedural geometry (extrusions, arch cut-outs, lathe tyres), PBR materials with generated normal / roughness maps,
    GPU-instanced spokes, dust and turntable ticks, a shadow-mapped key light, fog for depth, camera views.
    Bundled with three.js into js/hero3d.bundle.js by `npm run build:3d`; js/home.js loads it lazily.
@@ -76,15 +76,14 @@ function buildCar() {
   const dark = new THREE.MeshStandardMaterial({ color: 0x070b12, roughness: .65, metalness: .3 });
 
   // lower body: profile with two wheel arches cut out
-  const WX = 1.4, WY = .38, AR = .48, FLOOR = .27, th = Math.PI + Math.asin((FLOOR - WY) / AR), te = Math.asin((FLOOR - WY) / AR);
+  const WX = 1.25, WY = .38, AR = .48, FLOOR = .27, th = Math.PI + Math.asin((FLOOR - WY) / AR), te = Math.asin((FLOOR - WY) / AR);
   const archX = Math.cos(te) * AR;
   const s = new THREE.Shape();
-  s.moveTo(-2.3, FLOOR); s.lineTo(-WX - archX, FLOOR); s.absarc(-WX, WY, AR, th, te, true);
+  s.moveTo(-2.1, FLOOR); s.lineTo(-WX - archX, FLOOR); s.absarc(-WX, WY, AR, th, te, true);
   s.lineTo(WX - archX, FLOOR); s.absarc(WX, WY, AR, th, te, true);
-  s.lineTo(2.3, FLOOR); s.quadraticCurveTo(2.42, .36, 2.4, .6);
-  s.quadraticCurveTo(2.38, .78, 2.12, .8); s.bezierCurveTo(1.7, .88, 1.3, .95, .95, .99);
-  s.lineTo(-.7, .99); s.bezierCurveTo(-1.4, .99, -1.8, .97, -2.12, .93);
-  s.quadraticCurveTo(-2.36, .9, -2.34, .66); s.lineTo(-2.32, .36);
+  s.lineTo(2.1, FLOOR); s.quadraticCurveTo(2.22, .36, 2.2, .6);
+  s.quadraticCurveTo(2.18, .78, 1.95, .82); s.bezierCurveTo(1.55, .88, 1.2, .94, .85, .97);
+  s.lineTo(-1.9, .97); s.quadraticCurveTo(-2.18, .96, -2.17, .7); s.lineTo(-2.14, .36);
   const BT = .12, BS = .1;
   const body = new THREE.ExtrudeGeometry(s, { depth: 1.9 - 2 * BT, bevelEnabled: true, bevelThickness: BT, bevelSize: BS, bevelOffset: -BS, bevelSegments: 8, curveSegments: 40 });
   body.translate(0, 0, -(1.9 - 2 * BT) / 2);
@@ -92,16 +91,16 @@ function buildCar() {
 
   // cabin: narrower, with glass on its sides, windscreen and rear window
   const c = new THREE.Shape();
-  c.moveTo(-1.7, .94); c.lineTo(-.62, 1.34); c.quadraticCurveTo(-.5, 1.38, -.32, 1.38); c.lineTo(.08, 1.38);
-  c.quadraticCurveTo(.24, 1.38, .36, 1.34); c.lineTo(.95, .94);
+  c.moveTo(-2.02, .94); c.lineTo(-1.5, 1.38); c.quadraticCurveTo(-1.42, 1.43, -1.25, 1.43); c.lineTo(.05, 1.43);
+  c.quadraticCurveTo(.18, 1.43, .28, 1.39); c.lineTo(.85, .94);
   const CB = .1, CD = 1.56 - 2 * CB;
   const cab = new THREE.ExtrudeGeometry(c, { depth: CD, bevelEnabled: true, bevelThickness: CB, bevelSize: .09, bevelOffset: -.09, bevelSegments: 8, curveSegments: 40 });
   cab.translate(0, 0, -CD / 2);
   car.add(new THREE.Mesh(cab, paint));
   const zc = CD / 2 + CB + .003;
   const sw = new THREE.Shape();
-  sw.moveTo(-1.5, 1.02); sw.lineTo(-.72, 1.28); sw.quadraticCurveTo(-.64, 1.3, -.5, 1.3); sw.lineTo(.06, 1.3);
-  sw.quadraticCurveTo(.2, 1.3, .28, 1.27); sw.lineTo(.74, 1.02); sw.closePath();
+  sw.moveTo(-1.9, 1.02); sw.lineTo(-1.56, 1.33); sw.quadraticCurveTo(-1.5, 1.38, -1.38, 1.38); sw.lineTo(.04, 1.38);
+  sw.quadraticCurveTo(.14, 1.38, .2, 1.35); sw.lineTo(.7, 1.02); sw.closePath();
   for (const z of [zc, -zc]) { const m = new THREE.Mesh(new THREE.ShapeGeometry(sw, 24), glass); m.position.z = z; if (z < 0) m.rotation.y = Math.PI; car.add(m); }
   const slope = (a, b, w) => { // glass quad lying on a sloped face of the cabin
     const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], 0), len = d.length(); d.normalize();
@@ -111,24 +110,27 @@ function buildCar() {
     m.position.set((a[0] + b[0]) / 2 + n.x * .006, (a[1] + b[1]) / 2 + n.y * .006, 0);
     return m;
   };
-  car.add(slope([.95, .94], [.36, 1.34], CD - .08), slope([-.62, 1.34], [-1.7, .94], CD - .08));
+  car.add(slope([.85, .94], [.28, 1.39], CD - .08), slope([-1.5, 1.38], [-2.02, .94], CD - .08));
+  const pillar = new THREE.Mesh(new THREE.BoxGeometry(.1, .36, .014), paint); // B-pillar between the door glasses
+  for (const z of [zc + .006, -zc - .006]) { const m = pillar.clone(); m.position.set(-.45, 1.2, z); car.add(m); }
+  const spoiler = new THREE.Mesh(new THREE.BoxGeometry(.3, .045, 1.34), dark); spoiler.position.set(-1.56, 1.4, 0); spoiler.rotation.z = .3; car.add(spoiler); // roof-end spoiler
 
   // mirrors, splitter, grille, lights, plates, door decal
-  for (const z of [.96, -.96]) { const m = new THREE.Mesh(new THREE.SphereGeometry(.09, 16, 12), paint); m.scale.set(1.3, .6, .8); m.position.set(.7, 1.08, z); car.add(m); }
-  const split = new THREE.Mesh(new THREE.BoxGeometry(.2, .04, 1.7), dark); split.position.set(2.3, .3, 0); car.add(split);
-  const grille = new THREE.Mesh(new THREE.BoxGeometry(.06, .15, 1.0), dark); grille.position.set(2.37, .5, 0); car.add(grille);
+  for (const z of [.96, -.96]) { const m = new THREE.Mesh(new THREE.SphereGeometry(.09, 16, 12), paint); m.scale.set(1.3, .6, .8); m.position.set(.62, 1.08, z); car.add(m); }
+  const split = new THREE.Mesh(new THREE.BoxGeometry(.2, .04, 1.7), dark); split.position.set(2.1, .3, 0); car.add(split);
+  const grille = new THREE.Mesh(new THREE.BoxGeometry(.06, .15, 1.0), dark); grille.position.set(2.17, .5, 0); car.add(grille);
   const lamp = (color, intensity) => new THREE.MeshStandardMaterial({ color: 0x111111, emissive: color, emissiveIntensity: intensity });
   const head = lamp(0xe8f4ff, 2.6), tail = lamp(0xff2a2a, 2.2);
-  for (const z of [.62, -.62]) { const h = new THREE.Mesh(new THREE.BoxGeometry(.1, .08, .42), head); h.position.set(2.33, .68, z); h.rotation.z = -.3; car.add(h); }
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(.06, .06, 1.5), tail); bar.position.set(-2.34, .82, 0); car.add(bar);
-  for (const z of [.7, -.7]) { const t = new THREE.Mesh(new THREE.BoxGeometry(.08, .1, .3), tail); t.position.set(-2.33, .76, z); car.add(t); }
+  for (const z of [.62, -.62]) { const h = new THREE.Mesh(new THREE.BoxGeometry(.1, .08, .42), head); h.position.set(2.13, .68, z); h.rotation.z = -.3; car.add(h); }
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(.06, .06, 1.5), tail); bar.position.set(-2.16, .82, 0); car.add(bar);
+  for (const z of [.7, -.7]) { const t = new THREE.Mesh(new THREE.BoxGeometry(.08, .1, .3), tail); t.position.set(-2.15, .76, z); car.add(t); }
   const plate = plateTexture();
-  for (const [x, ry] of [[2.4, Math.PI / 2], [-2.37, -Math.PI / 2]]) {
+  for (const [x, ry] of [[2.2, Math.PI / 2], [-2.19, -Math.PI / 2]]) {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(.52, .13), new THREE.MeshStandardMaterial({ map: plate, roughness: .4 }));
     p.position.set(x, x > 0 ? .38 : .5, 0); p.rotation.y = ry; car.add(p);
   }
   const decal = new THREE.MeshStandardMaterial({ map: decalTexture(), transparent: true, roughness: .35, metalness: .1, depthWrite: false });
-  for (const z of [.953, -.953]) { const d = new THREE.Mesh(new THREE.PlaneGeometry(1.42, .444), decal); d.position.set(0, .64, z); if (z < 0) d.rotation.y = Math.PI; car.add(d); }
+  for (const z of [.953, -.953]) { const d = new THREE.Mesh(new THREE.PlaneGeometry(1.3, .406), decal); d.position.set(0, .64, z); if (z < 0) d.rotation.y = Math.PI; car.add(d); }
 
   // wheels: lathe tyre, chrome rim, gold hub, ten GPU-instanced spokes per wheel. The `spin` group turns slowly.
   const tyre = new THREE.MeshStandardMaterial({ color: 0x0d0f12, roughness: .85 });
