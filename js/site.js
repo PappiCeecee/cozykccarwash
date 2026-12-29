@@ -18,6 +18,9 @@ const addMonths = (d, n) => { // Jan 31 + 1 month = Feb 28/29, not Mar 3
 };
 const fmtDate = (d, long = true) => new Intl.DateTimeFormat('en-ZA', long ? { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } : { day: 'numeric', month: 'short', year: 'numeric' }).format(typeof d === 'string' ? parseYmd(d) : d);
 
+/** Cozy Wednesday saving in Rand for service `s` on `date` (0 on any other day). */
+const wedOff = (date, s) => COZY.wednesday.dates.some(([d]) => d === date) ? s.wedOff : 0;
+
 // Preview-mode storage: localStorage with an in-memory fallback (private windows can block it).
 const mem = {};
 const store = {
@@ -29,6 +32,14 @@ const store = {
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(toast.id); toast.id = setTimeout(() => t.classList.remove('show'), 5000);
+}
+
+/** Text state swap: the old label slides out, the new one in (buttons, status text). */
+function swap(el, text) {
+  let s = $('.swap', el);
+  if (!s) { s = document.createElement('span'); s.className = 'swap'; s.textContent = el.textContent; el.replaceChildren(s); }
+  s.classList.add('out');
+  setTimeout(() => { s.textContent = text; s.classList.remove('out'); }, 130);
 }
 
 // ---------- validation ----------
@@ -46,6 +57,7 @@ function setErr(el, msg) {
   const e = document.getElementById(el.id + '-e');
   if (e) { e.textContent = msg; e.hidden = !msg; }
   el.setAttribute('aria-invalid', msg ? 'true' : 'false');
+  if (msg) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); } // replays on every failed attempt
   return msg;
 }
 /** Checks every [data-rule] field inside `root`, shows inline errors, focuses the first bad field. */
@@ -71,15 +83,24 @@ const field = ({ id, label, type = 'text', rule = '', ac = '', hint = '', value 
 const NAV = [['Home', 'index.html#home'], ['Our Services', 'index.html#services'], ['About Us', 'index.html#about'], ['Cozy Deals', 'index.html#deals'], ['News & Updates', 'index.html#news'], ['Contact', 'index.html#contact']];
 
 function headerHTML() {
-  const u = store.get('user', null);
-  return `<header class="site-header"><div class="container bar">
-    <a class="brand" href="index.html#home" aria-label="${esc(COZY.name)} — home"><img src="assets/logo/logo-136.webp" srcset="assets/logo/logo-136.webp 136w, assets/logo/logo-272.webp 272w, assets/logo/logo-408.webp 408w" sizes="(min-width: 1040px) 136px, 110px" width="136" height="64" alt=""></a>
+  const u = store.get('user', null), open = COZY.isOpen();
+  const brand = `<a class="brand" href="${open ? 'index.html#home' : 'book.html'}" aria-label="${esc(COZY.name)}${open ? ' — home' : ''}"><img src="assets/logo/logo-136.webp" srcset="assets/logo/logo-136.webp 136w, assets/logo/logo-272.webp 272w, assets/logo/logo-408.webp 408w" sizes="(min-width: 1040px) 136px, 110px" width="136" height="64" alt=""></a>`;
+  if (!open) return `<header class="site-header"><div class="container bar">${brand}</div></header>`; // before opening day: booking only
+  return `<header class="site-header"><div class="container bar">${brand}
+    <a class="btn btn-primary btn-sm book-cta" href="book.html">Book now</a>
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav" aria-label="Open menu"><span></span></button>
     <nav class="nav" id="nav" aria-label="Main">
-      ${NAV.map(([t, h]) => `<a class="link" href="${h}">${esc(t)}</a>`).join('')}
+      <div class="nav-main">
+        <div class="nav-links">${NAV.map(([t, h], i) => `<a class="link" style="--i:${i}" href="${h}">${esc(t)}</a>`).join('')}</div>
+        <form class="search" role="search">
+          <button class="s-btn" type="button" aria-label="Search the site" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+          <input type="search" aria-label="Search services and news" placeholder="Search services, news…" autocomplete="off" enterkeyhint="search">
+          <ul class="results" aria-live="polite" hidden></ul>
+        </form>
+      </div>
       <div class="nav-auth">${u
         ? `<span class="hello">Hi, ${esc(u.name.split(' ')[0])}</span><button class="btn btn-ghost btn-sm" type="button" data-logout>Log out</button>`
-        : `<button class="btn btn-ghost btn-sm" type="button" data-auth="login">Log in</button><button class="btn btn-dark btn-sm" type="button" data-auth="register">Register</button>`}</div>
+        : `<button class="btn btn-text btn-sm" type="button" data-auth="login">Log in</button><button class="btn btn-ghost btn-sm" type="button" data-auth="register">Register</button>`}</div>
     </nav></div></header>`;
 }
 
@@ -88,12 +109,11 @@ function footerHTML() {
   return `<footer class="site-footer"><div class="container">
     <div class="f-grid">
       <div><div class="f-brand"><img src="assets/logo/logo-360.webp" srcset="assets/logo/logo-360.webp 360w, assets/logo/logo-720.webp 720w" sizes="153px" width="153" height="72" alt="${esc(COZY.name)}"></div>
-        <p>A premium car wash and detailing business. Book online, join Cozy Deals and stay up to date with our latest news.</p>
-        <p class="tagline">${esc(COZY.tagline)}</p>
         <div class="socials">${Object.entries(COZY.social).map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join('')}</div></div>
       <div><h2>Explore</h2><ul>
-        <li><a href="index.html#services">Our Services</a></li><li><a href="book.html">Book a Wash</a></li>
-        <li><a href="index.html#deals">Cozy Deals</a></li><li><a href="index.html#contact">Contact Us</a></li></ul></div>
+        ${(COZY.isOpen()
+          ? [['index.html#services', 'Our Services'], ['book.html', 'Book a Wash'], ['index.html#wednesday', 'Cozy Wednesday'], ['index.html#deals', 'Cozy Deals'], ['index.html#contact', 'Contact Us']]
+          : [['book.html', 'Book a Wash']]).map(([h, t]) => `<li><a href="${h}">${t}</a></li>`).join('')}</ul></div>
       <div><h2>Visit us</h2><ul>
         <li>${esc(c.address)}</li><li><a href="tel:${esc(c.phone.replace(/[^+\d]/g, ''))}">${esc(c.phone)}</a></li>
         <li><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></li></ul></div>
@@ -180,13 +200,27 @@ document.addEventListener('click', e => {
   if (t.closest('[data-close]')) return t.closest('dialog').close();
   if (t.matches('dialog')) return t.close(); // click on the backdrop
   const tog = t.closest('.nav-toggle');
-  if (tog) { const open = $('#nav').classList.toggle('open'); tog.setAttribute('aria-expanded', open); tog.setAttribute('aria-label', open ? 'Close menu' : 'Open menu'); return; }
-  if (t.closest('.nav a.link')) { $('#nav').classList.remove('open'); $('.nav-toggle').setAttribute('aria-expanded', 'false'); }
+  if (tog) {
+    const nav = $('#nav'), b = tog.getBoundingClientRect(), n = nav.getBoundingClientRect(); // the menu grows out of the button
+    nav.style.setProperty('--ox', b.left + b.width / 2 - n.left + 'px'); nav.style.setProperty('--oy', b.top + b.height / 2 - n.top + 'px');
+    const open = nav.classList.toggle('open'); tog.setAttribute('aria-expanded', open); tog.setAttribute('aria-label', open ? 'Close menu' : 'Open menu'); return;
+  }
+  if (t.closest('.nav a.link, .results a')) { $('#nav').classList.remove('open'); $('.nav-toggle').setAttribute('aria-expanded', 'false'); }
 });
 document.addEventListener('submit', e => {
   const f = e.target.closest('[data-form]'); if (!f) return;
-  e.preventDefault(); if (validate(f)) FORMS[f.dataset.form](f);
+  e.preventDefault();
+  const b = $('[type=submit]', f), label = b.textContent;
+  try {
+    if (!validate(f)) return;
+    b.setAttribute('aria-busy', 'true'); swap(b, 'One moment…');
+    FORMS[f.dataset.form](f);
+  } catch (err) { // never leave the visitor with a dead button
+    console.error(err); toast('Something went wrong on our side. Please try again, or email us.');
+  }
+  setTimeout(() => { b.removeAttribute('aria-busy'); swap(b, label); }, 900);
 });
+addEventListener('unhandledrejection', e => { console.error(e.reason); toast('Something went wrong. Please try again.'); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { const n = $('#nav.open'); if (n) { n.classList.remove('open'); $('.nav-toggle').setAttribute('aria-expanded', 'false'); $('.nav-toggle').focus(); } } });
 document.addEventListener('scroll', () => $('.site-header')?.classList.toggle('scrolled', scrollY > 4), { passive: true });
 
