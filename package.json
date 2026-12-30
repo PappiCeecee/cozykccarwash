@@ -1,7 +1,11 @@
 {
   "name": "cozykccarwash",
   "private": true,
-  "description": "Static site. npm is only needed to rebuild the 3D hero bundle (js/hero3d.bundle.js).",
-  "scripts": { "build:3d": "esbuild src/hero3d.js --bundle --minify --format=iife --target=es2019 --legal-comments=none --outfile=js/hero3d.bundle.js" },
-  "devDependencies": { "esbuild": "0.25.5", "three": "0.160.1" }
+  "description": "Static site, no build step. npm is only for the tests (npm test).",
+  "scripts": {
+    "test": "node tools/forms.test.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "^26.1.0"
+  }
 }

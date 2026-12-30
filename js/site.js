@@ -1,12 +1,13 @@
-/* Cozy K.C Car Wash — shared by every page: helpers, header, footer (with the ROASOD credit), and the
-   Log in / Register / Forgot-password dialogs. One footer function means the credit is on every page. */
+/* Cozy K.C Car Wash — shared by every page: helpers, validation, the form sender (Web3Forms), day/night theme,
+   header, footer (with the ROASOD-websites credit) and the Cozy Deals request dialog. One footer function means
+   the credit is on every page. No server of our own: forms are posted as JSON from the browser and emailed to the business. */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); // trusted strings only: anything a visitor typed goes in with textContent
 const money = n => 'R' + Math.round(n).toLocaleString('en-ZA');
 const duration = m => { const h = Math.floor(m / 60), r = m % 60; return (h ? h + (h > 1 ? ' hrs' : ' hr') : '') + (h && r ? ' ' : '') + (r ? r + ' min' : ''); };
 
-// Dates are plain local "YYYY-MM-DD" strings (never toISOString: it shifts the day near midnight).
+// Dates are plain "YYYY-MM-DD" strings (never toISOString: it shifts the day near midnight). "Today" is South African time: COZY.today().
 const pad2 = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 const parseYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
@@ -17,17 +18,14 @@ const addMonths = (d, n) => { // Jan 31 + 1 month = Feb 28/29, not Mar 3
   return r;
 };
 const fmtDate = (d, long = true) => new Intl.DateTimeFormat('en-ZA', long ? { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } : { day: 'numeric', month: 'short', year: 'numeric' }).format(typeof d === 'string' ? parseYmd(d) : d);
+const fmtShort = d => new Intl.DateTimeFormat('en-ZA', { weekday: 'short', day: 'numeric', month: 'short' }).format(parseYmd(d));
 
 /** Cozy Wednesday saving in Rand for service `s` on `date` (0 on any other day). */
 const wedOff = (date, s) => COZY.wednesday.dates.some(([d]) => d === date) ? s.wedOff : 0;
 
-// Preview-mode storage: localStorage with an in-memory fallback (private windows can block it).
-const mem = {};
-const store = {
-  get(k, d) { try { const v = localStorage.getItem('ckc.' + k); if (v !== null) return JSON.parse(v); } catch { /* fall through */ } return k in mem ? mem[k] : d; },
-  set(k, v) { mem[k] = v; try { localStorage.setItem('ckc.' + k, JSON.stringify(v)); } catch { /* memory copy is kept */ } },
-  del(k) { delete mem[k]; try { localStorage.removeItem('ckc.' + k); } catch { /* ignore */ } },
-};
+const root = document.documentElement;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TICK = '<div class="tick" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 20 20"><path d="M4.5 10.5l3.6 3.6L15.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>';
 
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
@@ -41,53 +39,136 @@ function swap(el, text) {
   s.classList.add('out');
   setTimeout(() => { s.textContent = text; s.classList.remove('out'); }, 130);
 }
+/** Puts visitor-typed text into [data-t="key"] placeholders with textContent, never innerHTML. */
+const fill = (box, vals) => $$('[data-t]', box).forEach(el => { el.textContent = vals[el.dataset.t] ?? ''; });
 
-// ---------- validation ----------
+// ---------- validation (in the browser, before anything is sent) ----------
+const MAX = 2000; // longest any text field may be
 const RULES = {
   required: v => v.trim() ? '' : 'This field is required.',
+  optional: () => '',
   name: v => v.trim().length >= 2 ? '' : 'Please enter your full name.',
   email: v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? '' : 'Please enter a valid email address.',
-  phone: v => /^(\+27|0)[6-8]\d{8}$/.test(v.replace(/[\s\-()]/g, '')) ? '' : 'Enter a valid South African mobile number, e.g. 082 123 4567.',
-  password: v => v.length >= 8 && /[A-Za-z]/.test(v) && /\d/.test(v) ? '' : 'Use at least 8 characters, with a letter and a number.',
-  message: v => v.trim().length >= 5 ? '' : 'Please write a short message.',
+  phone: v => /^[\d+()\s-]{7,30}$/.test(v.trim()) && v.replace(/\D/g, '').length >= 7 ? '' : 'Enter a valid phone number, e.g. 082 123 4567.',
+  message: v => v.trim() ? '' : 'Please write a message.',
 };
-const normPhone = v => { const p = v.replace(/[\s\-()]/g, ''); return p.startsWith('0') ? '+27' + p.slice(1) : p; };
+const check = el => el.value.length > MAX ? `Please keep this under ${MAX} characters.` : RULES[el.dataset.rule](el.value);
 
-function setErr(el, msg) {
+function setErr(el, msg, quiet) {
   const e = document.getElementById(el.id + '-e');
   if (e) { e.textContent = msg; e.hidden = !msg; }
   el.setAttribute('aria-invalid', msg ? 'true' : 'false');
-  if (msg) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); } // replays on every failed attempt
+  if (msg && !quiet) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); } // replays on every failed attempt
   return msg;
 }
 /** Checks every [data-rule] field inside `root`, shows inline errors, focuses the first bad field. */
-function validate(root) {
+function validate(box) {
   let first = null;
-  $$('[data-rule]', root).forEach(el => { if (setErr(el, RULES[el.dataset.rule](el.value)) && !first) first = el; });
+  $$('[data-rule]', box).forEach(el => { if (setErr(el, check(el)) && !first) first = el; });
   if (first) first.focus();
   return !first;
 }
 document.addEventListener('input', e => { // clear an error as soon as the field becomes valid
   const el = e.target;
-  if (el.matches?.('[aria-invalid="true"][data-rule]') && !RULES[el.dataset.rule](el.value)) setErr(el, '');
+  if (el.matches?.('[aria-invalid="true"][data-rule]') && !check(el)) setErr(el, '');
+});
+document.addEventListener('focusout', e => { // tell people about a mistake when they leave the field, not only on submit
+  const el = e.target;
+  if (el.matches?.('[data-rule]') && el.value) setErr(el, check(el), true);
 });
 
-const field = ({ id, label, type = 'text', rule = '', ac = '', hint = '', value = '', area = false, max = '', af = false }) => {
-  const attrs = `id="${id}" name="${id}" ${rule ? `data-rule="${rule}"` : ''} ${rule ? 'required' : ''} ${af ? 'autofocus' : ''} aria-describedby="${id}-e${hint ? ` ${id}-h` : ''}" ${max ? `maxlength="${max}"` : ''}`;
+const field = ({ id, label, type = 'text', rule, ac = '', hint = '', area = false, af = false }) => {
+  const attrs = `id="${id}" name="${id}" data-rule="${rule}" ${rule === 'optional' ? '' : 'required'} ${af ? 'autofocus' : ''} maxlength="${MAX}" aria-describedby="${id}-e${hint ? ` ${id}-h` : ''}"`;
+  const kb = type === 'email' ? ' inputmode="email" autocapitalize="off" spellcheck="false"' : type === 'tel' ? ' inputmode="tel"' : rule === 'name' ? ' autocapitalize="words"' : ''; // the right phone keyboard
   return `<div class="field"><label for="${id}">${label}</label>${area
-    ? `<textarea ${attrs} rows="3">${esc(value)}</textarea>`
-    : `<input ${attrs} type="${type}" autocomplete="${ac}" value="${esc(value)}">`}${hint ? `<p class="hint" id="${id}-h">${hint}</p>` : ''}<p class="err" id="${id}-e" role="alert" hidden></p></div>`;
+    ? `<textarea ${attrs} rows="4"></textarea>`
+    : `<input ${attrs} type="${type}" autocomplete="${ac}"${kb}>`}${hint ? `<p class="hint" id="${id}-h">${hint}</p>` : ''}<p class="err" id="${id}-e" role="alert" hidden></p></div>`;
 };
+/** Hidden trap for bots. People never see it; a bot fills it and we then pretend to succeed and send nothing. */
+const HONEYPOT = '<div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>';
+const FORM_ERR = '<p class="err form-err" role="alert" hidden></p>';
+function formErr(f, msg) {
+  const e = $('.form-err', f); if (!e) return;
+  e.textContent = msg; e.hidden = !msg;
+  if (msg) { e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; }
+}
+
+// ---------- sending: JSON POST to Web3Forms, which emails the business ----------
+const newRef = () => 'CKC-' + String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e5).padStart(5, '0');
+const reach = () => `${COZY.contact.phone} or email ${COZY.contact.email}`;
+/** The friendly message for a failed send. `why` is 'unset' (no access key yet), 'network' or 'rejected'. */
+const failText = why => why === 'unset' ? `Online forms are being set up. Please call us on ${reach()}.` : `We couldn't send that just now. Please try again, or call us on ${reach()}.`;
+
+/** Emails one form to the business. `fields` become labelled lines in the email (blank ones are dropped); `trap` is the honeypot
+    value. Resolves { ok: true, ref } or { ok: false, why }. It never throws. */
+async function send(type, fields, { ref = newRef(), trap = '' } = {}) {
+  if (trap) return { ok: true, ref }; // a bot filled the hidden field: look successful, send nothing
+  const key = window.CKC_FORM?.key;
+  if (!key) return { ok: false, why: 'unset' };
+  const lines = Object.fromEntries(Object.entries({ Reference: ref, Type: type, ...fields }).filter(([, v]) => String(v ?? '').trim()).map(([k, v]) => [k, String(v).trim().slice(0, MAX)]));
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), window.CKC_FORM.timeout || 15000);
+  try {
+    const res = await fetch('https://api.web3forms.com/submit', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, signal: ctl.signal,
+      body: JSON.stringify({ access_key: key, subject: `${type} ${ref}: ${lines.Name}`, from_name: COZY.name + ' website', replyto: lines.Email, ...lines }),
+    });
+    const data = await res.json().catch(() => ({}));
+    return res.ok && data.success ? { ok: true, ref } : { ok: false, why: 'rejected' };
+  } catch { return { ok: false, why: 'network' }; } finally { clearTimeout(timer); }
+}
+
+/** Sends a simple form and shows either a success block (replacing the form) or the error under the button.
+    The reference is kept across retries, so a repeated send can be recognised in the inbox. */
+async function deliver(f, type, fields, title, text) {
+  f.dataset.ref ||= newRef();
+  const r = await send(type, fields, { ref: f.dataset.ref, trap: f.elements.website?.value });
+  if (!r.ok) return formErr(f, failText(r.why));
+  delete f.dataset.ref; formErr(f, '');
+  f.hidden = true; $('.form-done', f.parentNode)?.remove();
+  f.insertAdjacentHTML('afterend', `<div class="done form-done" role="status" tabindex="-1">${TICK}<h3>${title}</h3><p data-t="text"></p><p class="hint">Your reference</p><p class="ref">${r.ref}</p>
+    <div class="actions"><button class="btn btn-ghost btn-sm" type="button" data-copy="${r.ref}">Copy reference</button><button class="btn btn-text btn-sm" type="button" data-more>Send another</button></div></div>`);
+  const box = f.nextElementSibling; fill(box, { text }); box.focus();
+}
+const val = (f, id) => f.elements[id].value.trim();
+const first = n => n.trim().split(/\s+/)[0];
+
+const FORMS = { // submit handlers by data-form name; each shows its own success or error
+  contact: f => deliver(f, 'Message', { Name: val(f, 'c-name'), Email: val(f, 'c-email'), Message: val(f, 'c-message') },
+    'Message received', `Thanks, ${first(val(f, 'c-name'))}. We'll reply to ${val(f, 'c-email')} soon.`),
+  deals: f => deliver(f, 'Cozy Deals request', { Name: val(f, 'd-name'), Phone: val(f, 'd-phone'), Email: val(f, 'd-email'), Service: `Cozy Deals membership (${money(COZY.deals.price)} once-off)`, Message: val(f, 'd-note') },
+    'Request received', `Thanks, ${first(val(f, 'd-name'))}. We'll contact you on ${val(f, 'd-phone')} or ${val(f, 'd-email')} with how to pay. Membership starts once your payment is verified.`),
+};
+
+// ---------- day / night theme (saved as ckc_theme; a tiny script in each page's <head> applies it before first paint) ----------
+const THEME_COLOR = { light: '#F8FAFC', dark: '#0A1626' };
+const isDark = () => root.dataset.theme === 'dark';
+function applyTheme(dark) {
+  root.dataset.theme = dark ? 'dark' : 'light';
+  $('meta[name=theme-color]')?.setAttribute('content', THEME_COLOR[dark ? 'dark' : 'light']);
+  $$('.theme-toggle').forEach(b => b.setAttribute('aria-label', dark ? 'Switch to day mode' : 'Switch to night mode'));
+}
+function toggleTheme(btn) {
+  const dark = !isDark(), go = () => applyTheme(dark);
+  try { localStorage.setItem('ckc_theme', dark ? 'dark' : 'light'); } catch { /* the choice still applies until the page is closed */ }
+  if (calm) return go();
+  if (!document.startViewTransition) { root.classList.add('theme-anim'); go(); return void setTimeout(() => root.classList.remove('theme-anim'), 450); }
+  const b = btn.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2, r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  document.startViewTransition(go).ready.then(() => root.animate( // the new theme grows out of the button
+    { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+    { duration: 650, easing: 'cubic-bezier(.22, 1, .36, 1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+}
+const THEME_BTN = () => `<button class="theme-toggle" type="button" aria-label="${isDark() ? 'Switch to day mode' : 'Switch to night mode'}"><svg class="ic tt" viewBox="0 0 24 24" aria-hidden="true"><mask id="tt-m" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#fff"/><circle class="tt-cut" cx="17" cy="8" r="6.5" fill="#000"/></mask><g mask="url(#tt-m)"><circle class="tt-body" cx="12" cy="12" r="5" fill="currentColor" stroke="none"/></g><path class="tt-rays" d="M12 1.5v2M12 20.5v2M1.5 12h2M20.5 12h2M4.6 4.6 6 6M18 18l1.4 1.4M4.6 19.4 6 18M18 6l1.4-1.4"/></svg></button>`;
 
 // ---------- header + footer ----------
 const NAV = [['Home', 'index.html#home'], ['Our Services', 'index.html#services'], ['About Us', 'index.html#about'], ['Cozy Deals', 'index.html#deals'], ['News & Updates', 'index.html#news'], ['Contact', 'index.html#contact']];
 
 function headerHTML() {
-  const u = store.get('user', null), open = COZY.isOpen();
+  const open = COZY.isOpen();
   const brand = `<a class="brand" href="${open ? 'index.html#home' : 'book.html'}" aria-label="${esc(COZY.name)}${open ? ' — home' : ''}"><img src="assets/logo/logo-136.webp" srcset="assets/logo/logo-136.webp 136w, assets/logo/logo-272.webp 272w, assets/logo/logo-408.webp 408w" sizes="(min-width: 1040px) 136px, 110px" width="136" height="64" alt=""></a>`;
-  if (!open) return `<header class="site-header"><div class="container bar">${brand}</div></header>`; // before opening day: booking only
+  if (!open) return `<header class="site-header"><div class="container bar">${brand}${THEME_BTN()}</div></header>`; // before opening day: booking only
   return `<header class="site-header"><div class="container bar">${brand}
     <a class="btn btn-primary btn-sm book-cta" href="book.html">Book now</a>
+    ${THEME_BTN()}
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav" aria-label="Open menu"><span></span></button>
     <nav class="nav" id="nav" aria-label="Main">
       <div class="nav-main">
@@ -98,9 +179,6 @@ function headerHTML() {
           <ul class="results" aria-live="polite" hidden></ul>
         </form>
       </div>
-      <div class="nav-auth">${u
-        ? `<span class="hello">Hi, ${esc(u.name.split(' ')[0])}</span><button class="btn btn-ghost btn-sm" type="button" data-logout>Log out</button>`
-        : `<button class="btn btn-text btn-sm" type="button" data-auth="login">Log in</button><button class="btn btn-ghost btn-sm" type="button" data-auth="register">Register</button>`}</div>
     </nav></div></header>`;
 }
 
@@ -119,106 +197,71 @@ function footerHTML() {
         <li><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></li></ul></div>
     </div>
     <div class="f-bottom">
-      <span>© ${new Date().getFullYear()} ${esc(COZY.name)}. All rights reserved.</span>
+      <p><a href="https://roasod.vercel.app/websites/">&copy; <span id="copyright-year">2026</span> ROASOD-websites.</a></p>
       <nav aria-label="Legal"><a href="legal.html#privacy">Privacy Policy</a><a href="legal.html#terms">Terms and Conditions</a></nav>
-      <p class="footer-credit">
-        Powered by
-        <a href="https://roasod.vercel.app"
-           target="_blank"
-           rel="noopener"
-           title="ROASOD"
-           aria-label="Powered by ROASOD"
-           data-tag="Roasod-websites">ROASOD</a>
-      </p>
+      <p class="f-note">${esc(COZY.name)}. Prices shown online are estimates, and a booking request is not confirmed until we contact you.</p>
     </div></div></footer>`;
 }
 
-// ---------- account dialogs (preview mode: nothing leaves this browser; passwords are never stored) ----------
-const demoNote = () => COZY.demo ? '<p class="demo-note">Preview mode: secure accounts are still being connected, so sign-in is kept on this device only.</p>' : '';
-const dlg = (id, title, sub, body, foot) => `<dialog id="dlg-${id}" aria-labelledby="t-${id}"><div class="dlg-body">
-  <button class="x" type="button" data-close aria-label="Close">×</button><h2 id="t-${id}">${title}</h2><p class="sub">${sub}</p>${demoNote()}
-  <form data-form="${id}" novalidate>${body}</form><p class="dlg-foot">${foot}</p></div></dialog>`;
+// ---------- phone quick-actions bar (CSS shows it on small screens only) ----------
+const mobileBarHTML = () => {
+  const c = COZY.contact, ic = d => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  return `<nav class="m-bar" aria-label="Quick actions"><a href="tel:${esc(c.phone.replace(/[^+\d]/g, ''))}">${ic('M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3.1-8.7A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z')}Call</a>${
+    c.whatsapp ? `<a href="https://wa.me/${esc(c.whatsapp)}" target="_blank" rel="noopener">${ic('M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.1a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 8.5-8.5h.5a8.5 8.5 0 0 1 8 8z')}WhatsApp</a>` : ''}${
+    /book\.html$/.test(location.pathname) ? '' : '<a class="primary" href="book.html">Book now</a>'}</nav>`;
+};
 
-function dialogsHTML() {
-  return dlg('register', 'Create your account', 'Save your details and keep track of your bookings.',
-    field({ id: 'reg-name', label: 'Full name', rule: 'name', ac: 'name', af: true }) +
-    field({ id: 'reg-email', label: 'Email address', type: 'email', rule: 'email', ac: 'email' }) +
-    field({ id: 'reg-phone', label: 'Mobile number', type: 'tel', rule: 'phone', ac: 'tel', hint: 'For booking updates, e.g. 082 123 4567' }) +
-    field({ id: 'reg-password', label: 'Password', type: 'password', rule: 'password', ac: 'new-password', hint: 'At least 8 characters, with a letter and a number.' }) +
-    `<label class="check"><input type="checkbox" id="reg-deals" name="reg-deals"><span>I'm interested in Cozy Deals (optional, ${money(COZY.deals.price)} once-off)</span></label>
-     <button class="btn btn-dark" style="width:100%" type="submit">Create account</button>`,
-    'Already registered? <button class="link-btn" type="button" data-auth="login">Log in</button>') +
-  dlg('login', 'Welcome back', 'Log in to see your bookings and membership.',
-    field({ id: 'login-email', label: 'Email address', type: 'email', rule: 'email', ac: 'email', af: true }) +
-    field({ id: 'login-password', label: 'Password', type: 'password', rule: 'required', ac: 'current-password' }) +
-    '<button class="btn btn-dark" style="width:100%" type="submit">Log in</button>',
-    '<button class="link-btn" type="button" data-auth="forgot">Forgot your password?</button> · <button class="link-btn" type="button" data-auth="register">Create an account</button>') +
-  dlg('forgot', 'Reset your password', "Enter your email and we'll send you a reset link.",
-    field({ id: 'forgot-email', label: 'Email address', type: 'email', rule: 'email', ac: 'email', af: true }) +
-    '<button class="btn btn-dark" style="width:100%" type="submit">Send reset link</button>',
-    '<button class="link-btn" type="button" data-auth="login">Back to log in</button>');
-}
+// ---------- Cozy Deals request dialog (no accounts: the request is emailed and payment is arranged by us) ----------
+const dlg = (id, title, sub, body) => `<dialog id="dlg-${id}" aria-labelledby="t-${id}"><div class="dlg-body">
+  <button class="x" type="button" data-close aria-label="Close">×</button><h2 id="t-${id}">${title}</h2><p class="sub">${sub}</p>
+  <form data-form="${id}" novalidate>${body}</form></div></dialog>`;
 
-function openAuth(kind) {
+const dialogsHTML = () => dlg('deals', 'Join Cozy Deals', `${money(COZY.deals.price)} once-off. Send your details and we'll reply with how to pay. Membership starts only after your payment has been verified.`,
+  field({ id: 'd-name', label: 'Full name', rule: 'name', ac: 'name', af: true }) +
+  field({ id: 'd-email', label: 'Email address', type: 'email', rule: 'email', ac: 'email' }) +
+  field({ id: 'd-phone', label: 'Phone number', type: 'tel', rule: 'phone', ac: 'tel', hint: 'e.g. 082 123 4567' }) +
+  field({ id: 'd-note', label: 'Anything to add? (optional)', area: true, rule: 'optional' }) +
+  HONEYPOT + FORM_ERR + '<button class="btn btn-dark btn-block" type="submit">Send request</button>');
+
+function openDlg(id) {
   $$('dialog[open]').forEach(d => d.close());
-  const d = $('#dlg-' + kind); $('form', d).reset();
-  $$('[data-rule]', d).forEach(el => setErr(el, ''));
+  const d = $('#dlg-' + id), f = $('form', d);
+  $('.form-done', d)?.remove(); f.hidden = false; f.reset(); formErr(f, '');
+  $$('[data-rule]', d).forEach(el => setErr(el, '', true));
   d.showModal();
 }
-function signIn(user, msg) {
-  store.set('user', user); $$('dialog[open]').forEach(d => d.close());
-  renderHeader(); toast(msg); document.dispatchEvent(new CustomEvent('ckc:auth'));
-}
-function renderHeader() { $('#site-header').innerHTML = headerHTML(); }
-
-const FORMS = { // submit handlers by data-form name; home.js adds `contact`
-  register(f) {
-    const g = id => f.elements[id].value, email = g('reg-email').trim().toLowerCase(), users = store.get('users', []);
-    if (users.some(u => u.email === email)) return setErr(f.elements['reg-email'], 'An account with this email already exists on this device. Try logging in.');
-    // ponytail: the password is validated, then dropped. Secure hashing and storage arrive with Supabase Auth in Phase 2.
-    const user = { name: g('reg-name').trim(), email, phone: normPhone(g('reg-phone')), joined: ymd(new Date()), deals: f.elements['reg-deals'].checked };
-    store.set('users', [...users, user]);
-    signIn(user, `Welcome, ${user.name.split(' ')[0]}! Your account is ready.` + (user.deals ? ' Cozy Deals payment opens when online payments go live.' : ''));
-  },
-  login(f) {
-    const email = f.elements['login-email'].value.trim().toLowerCase(), u = store.get('users', []).find(x => x.email === email);
-    if (!u) return setErr(f.elements['login-email'], 'No account with this email was found on this device. Please register first.');
-    signIn(u, `Welcome back, ${u.name.split(' ')[0]}!`);
-  },
-  forgot() { $$('dialog[open]').forEach(d => d.close()); toast('Preview mode: no email was sent. Password recovery switches on with secure accounts.'); },
-};
 
 // ---------- boot ----------
 $('#site-header').innerHTML = headerHTML();
 $('#site-footer').innerHTML = footerHTML();
-document.body.insertAdjacentHTML('beforeend', dialogsHTML() + '<div id="toast" class="toast" role="status" aria-live="polite"></div>');
+$('#copyright-year').textContent = new Date().getFullYear();
+document.body.insertAdjacentHTML('beforeend', ($('[data-open]') ? dialogsHTML() : '') + mobileBarHTML() + '<div id="toast" class="toast" role="status" aria-live="polite"></div>');
 
 document.addEventListener('click', e => {
-  const t = e.target, auth = t.closest('[data-auth]');
-  if (auth) { e.preventDefault(); return openAuth(auth.dataset.auth); }
-  if (t.closest('[data-logout]')) { store.del('user'); renderHeader(); toast('You have been logged out.'); return document.dispatchEvent(new CustomEvent('ckc:auth')); }
+  const t = e.target, open = t.closest('[data-open]'), cp = t.closest('[data-copy]'), more = t.closest('[data-more]');
+  if (open) { e.preventDefault(); return openDlg(open.dataset.open); }
+  if (cp) return void (navigator.clipboard?.writeText(cp.dataset.copy) ?? Promise.reject()).then(
+    () => { swap(cp, 'Copied'); setTimeout(() => swap(cp, 'Copy reference'), 2000); }, () => toast(`Your reference is ${cp.dataset.copy}`));
+  if (more) { const box = more.closest('.form-done'), f = box.previousElementSibling; box.remove(); f.reset(); f.hidden = false; return $('input, textarea', f).focus(); }
   if (t.closest('[data-close]')) return t.closest('dialog').close();
   if (t.matches('dialog')) return t.close(); // click on the backdrop
+  const th = t.closest('.theme-toggle'); if (th) return toggleTheme(th);
   const tog = t.closest('.nav-toggle');
   if (tog) {
     const nav = $('#nav'), b = tog.getBoundingClientRect(), n = nav.getBoundingClientRect(); // the menu grows out of the button
     nav.style.setProperty('--ox', b.left + b.width / 2 - n.left + 'px'); nav.style.setProperty('--oy', b.top + b.height / 2 - n.top + 'px');
-    const open = nav.classList.toggle('open'); tog.setAttribute('aria-expanded', open); tog.setAttribute('aria-label', open ? 'Close menu' : 'Open menu'); return;
+    const o = nav.classList.toggle('open'); tog.setAttribute('aria-expanded', o); tog.setAttribute('aria-label', o ? 'Close menu' : 'Open menu'); return;
   }
   if (t.closest('.nav a.link, .results a')) { $('#nav').classList.remove('open'); $('.nav-toggle').setAttribute('aria-expanded', 'false'); }
 });
-document.addEventListener('submit', e => {
+document.addEventListener('submit', async e => {
   const f = e.target.closest('[data-form]'); if (!f) return;
   e.preventDefault();
+  if (!validate(f)) return;
   const b = $('[type=submit]', f), label = b.textContent;
-  try {
-    if (!validate(f)) return;
-    b.setAttribute('aria-busy', 'true'); swap(b, 'One moment…');
-    FORMS[f.dataset.form](f);
-  } catch (err) { // never leave the visitor with a dead button
-    console.error(err); toast('Something went wrong on our side. Please try again, or email us.');
-  }
-  setTimeout(() => { b.removeAttribute('aria-busy'); swap(b, label); }, 900);
+  b.setAttribute('aria-busy', 'true'); swap(b, 'Sending…');
+  try { await FORMS[f.dataset.form](f); } catch (err) { console.error(err); formErr(f, failText('network')); } // never leave the visitor with a dead button
+  b.removeAttribute('aria-busy'); swap(b, label);
 });
 addEventListener('unhandledrejection', e => { console.error(e.reason); toast('Something went wrong. Please try again.'); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { const n = $('#nav.open'); if (n) { n.classList.remove('open'); $('.nav-toggle').setAttribute('aria-expanded', 'false'); $('.nav-toggle').focus(); } } });
@@ -228,7 +271,7 @@ document.addEventListener('scroll', () => $('.site-header')?.classList.toggle('s
 if ($('#home')) {
   const io = new IntersectionObserver(es => es.forEach(en => {
     if (!en.isIntersecting) return;
-    $$('.nav a.link').forEach(a => a.toggleAttribute('aria-current', a.hash === '#' + en.target.id)); // looked up live: the header is re-rendered on login/logout
+    $$('.nav a.link').forEach(a => a.toggleAttribute('aria-current', a.hash === '#' + en.target.id));
   }), { rootMargin: '-40% 0px -55% 0px' });
   $$('main section[id]').forEach(s => io.observe(s));
 }

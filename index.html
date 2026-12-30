@@ -2,12 +2,13 @@
 <html lang="en-ZA">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Cozy K.C Car Wash — Get Cozy with us</title>
   <meta name="description" content="Cozy K.C Car Wash: exterior washes, full washes, interior cleaning and premium detailing. Book online and join Cozy Deals for a three-month free-wash trial.">
   <meta name="theme-color" content="#F8FAFC">
+  <script>try{if(localStorage.getItem('ckc_theme')==='dark'){document.documentElement.dataset.theme='dark';document.querySelector('meta[name=theme-color]').content='#0A1626'}}catch(e){}</script>
   <meta property="og:title" content="Cozy K.C Car Wash — Get Cozy with us">
-  <meta property="og:description" content="We make clean cars feel brand new. Book your wash online.">
+  <meta property="og:description" content="We make dirty cars feel brand new. Book your wash online.">
   <meta property="og:type" content="website">
   <!-- TODO(owner): once the live domain is known, make og:image absolute (https://your-domain/assets/logo/og-image.png) -->
   <meta property="og:image" content="assets/logo/og-image.png">
@@ -32,7 +33,7 @@
       <div class="hero-frost" aria-hidden="true"></div>
       <div class="container hero-grid">
         <div class="hero-copy">
-          <h1 id="hero-title">We make clean cars <em>feel brand new.</em></h1>
+          <h1 id="hero-title">We make dirty cars <em>feel brand new.</em></h1>
           <p class="lead">Hand washes, spotless interiors and showroom-finish detailing. Book online in about a minute.</p>
           <div class="cta-row">
             <a class="btn btn-primary btn-lg" href="book.html"><span class="roll"><span>Book Your Wash</span><span aria-hidden="true">Book Your Wash</span></span></a>
@@ -41,16 +42,8 @@
           <p class="hero-next" id="hero-next" hidden></p>
         </div>
         <div class="hero-art">
-          <div class="hero-stage" id="hero-stage" role="img" aria-label="A white hatchback with the Cozy K.C decal turning on a lit platform">
-            <img class="hero-fallback" src="assets/img/hero.svg" width="400" height="260" alt="" fetchpriority="high">
-            <canvas id="hero-canvas" aria-hidden="true"></canvas>
-          </div>
-          <div class="views" role="group" aria-label="Car view">
-            <button type="button" data-view="three" aria-pressed="true">3/4</button>
-            <button type="button" data-view="front" aria-pressed="false">Front</button>
-            <button type="button" data-view="side" aria-pressed="false">Side</button>
-            <button type="button" data-view="rear" aria-pressed="false">Rear</button>
-          </div>
+          <!-- TODO(owner): swap in your own photo. Put it in assets/img/ and change src and alt here (landscape, about 1200 x 900). -->
+          <img class="hero-photo" src="assets/img/hero.svg" width="1200" height="900" alt="A sparkling clean car" fetchpriority="high">
         </div>
       </div>
     </section>
@@ -59,8 +52,8 @@
       <form class="qb" id="quick-book" action="book.html" method="get" aria-label="Quick booking">
         <div><label for="qb-service">Service</label><select id="qb-service" name="service" required></select></div>
         <div><label for="qb-vehicle">Vehicle</label><select id="qb-vehicle" name="vehicle" required></select></div>
-        <div><label for="qb-date">Date <small>(optional)</small></label><input id="qb-date" name="date" type="date"></div>
-        <button class="btn btn-primary btn-lg" type="submit">Check availability</button>
+        <div><label for="qb-date">Day <small>(optional)</small></label><select id="qb-date" name="date"></select></div>
+        <button class="btn btn-primary btn-lg" type="submit">Start booking</button>
       </form>
     </div>
 
@@ -78,8 +71,8 @@
       <div class="container">
         <div class="wed-card">
           <div class="wed-copy">
-            <h2 id="wed-title">Cozy Wednesday. Three days a year.</h2>
-            <p>Spring Day and two Wednesdays in December before the 25th. The saving comes off your price automatically.</p>
+            <h2 id="wed-title">Cozy Wednesday: a saving on every service.</h2>
+            <p>On our special Wednesdays every service is cheaper. The saving comes off your price automatically.</p>
             <ul class="wed-dates" id="wed-dates" aria-label="Upcoming Cozy Wednesdays"></ul>
             <p class="hint" id="wed-note"></p>
             <a class="btn btn-dark btn-lg" id="wed-book" href="book.html">Book a wash</a>
@@ -117,7 +110,7 @@
             <p>Optional. Every service can be booked without it.</p>
             <p class="big-price" id="deals-price" data-pop></p>
             <ul class="benefits" id="deals-benefits"></ul>
-            <a class="btn btn-primary" href="#" data-auth="register">Register to join</a>
+            <button class="btn btn-primary" type="button" data-open="deals">Request to join</button>
             <p class="hint" style="margin-top:.9rem;color:#C5D5E6">Membership starts only after your payment has been verified.</p>
           </div>
           <div>
@@ -154,17 +147,21 @@
           <h2 id="contact-title">Questions? Say hello.</h2>
           <ul class="contact-list" id="contact-list"></ul>
         </div>
-        <form class="panel" data-form="contact" novalidate>
-          <h3>Send us a message</h3>
-          <div class="field"><label for="c-name">Your name</label>
-            <input id="c-name" name="c-name" data-rule="name" autocomplete="name" required aria-describedby="c-name-e"><p class="err" id="c-name-e" role="alert" hidden></p></div>
-          <div class="field"><label for="c-email">Email address</label>
-            <input id="c-email" name="c-email" type="email" data-rule="email" autocomplete="email" required aria-describedby="c-email-e"><p class="err" id="c-email-e" role="alert" hidden></p></div>
-          <div class="field"><label for="c-message">Message</label>
-            <textarea id="c-message" name="c-message" rows="4" data-rule="message" required aria-describedby="c-message-e"></textarea><p class="err" id="c-message-e" role="alert" hidden></p></div>
-          <button class="btn btn-dark" type="submit">Send message</button>
-          <p class="hint" style="margin-top:.8rem">Opens your email app with the message ready to send.</p>
-        </form>
+        <div class="panel">
+          <form data-form="contact" novalidate>
+            <h3>Send us a message</h3>
+            <div class="field"><label for="c-name">Your name</label>
+              <input id="c-name" name="c-name" data-rule="name" autocomplete="name" autocapitalize="words" required maxlength="2000" aria-describedby="c-name-e"><p class="err" id="c-name-e" role="alert" hidden></p></div>
+            <div class="field"><label for="c-email">Email address</label>
+              <input id="c-email" name="c-email" type="email" inputmode="email" autocapitalize="off" spellcheck="false" data-rule="email" autocomplete="email" required maxlength="2000" aria-describedby="c-email-e"><p class="err" id="c-email-e" role="alert" hidden></p></div>
+            <div class="field"><label for="c-message">Message</label>
+              <textarea id="c-message" name="c-message" rows="4" data-rule="message" required maxlength="2000" aria-describedby="c-message-e"></textarea><p class="err" id="c-message-e" role="alert" hidden></p></div>
+            <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+            <p class="err form-err" role="alert" hidden></p>
+            <button class="btn btn-dark" type="submit">Send message</button>
+            <p class="hint" style="margin-top:.8rem">We reply by email.</p>
+          </form>
+        </div>
       </div>
     </section>
 
@@ -178,6 +175,7 @@
 
   <div id="site-footer"></div>
   <noscript><p style="padding:1rem;text-align:center">Please turn on JavaScript to see our services and book online.</p></noscript>
+  <script src="config.js"></script>
   <script src="js/site.js"></script>
   <script src="js/home.js"></script>
   <script src="js/fx.js"></script>

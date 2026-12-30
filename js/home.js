@@ -1,8 +1,8 @@
 /* Cozy K.C Car Wash — home page: renders services, Cozy Wednesday, Cozy Deals, news, hours and contact from js/data.js,
-   and starts the 3D hero. */
+   */
 (() => {
   const { services, deals, announcements, categories, hoursText, contact, vehicles, wednesday } = COZY;
-  const today = ymd(new Date());
+  const today = COZY.today(); // South African time, whatever the visitor's device clock says
 
   $('#service-grid').innerHTML = services.map(s => `
     <article class="card service tilt">
@@ -17,20 +17,22 @@
       </div>
     </article>`).join('');
 
-  // ----- quick-book bar (a plain GET form to book.html; booking.js reads service, vehicle and date) -----
+  // ----- quick-book bar (a plain GET form to book.html; booking.js reads service, vehicle and date). The days are the ones a request can ask for. -----
   $('#qb-service').innerHTML = services.map(s => `<option value="${esc(s.id)}">${esc(s.name)} · from ${money(s.price)}</option>`).join('');
   $('#qb-vehicle').innerHTML = vehicles.map(v => `<option value="${esc(v.id)}">${esc(v.label)}</option>`).join('');
-  $('#qb-date').min = today; $('#qb-date').max = ymd(addDays(new Date(), COZY.bookAheadDays));
+  const days = COZY.bookingDays(today);
+  $('#qb-date').innerHTML = '<option value="">Any day</option>' + days.map(d => `<option value="${d}">${fmtShort(d)}</option>`).join('');
 
-  // ----- Cozy Wednesday: upcoming dates and the saving per service. Booking only opens bookAheadDays before a date. -----
-  const upcoming = wednesday.dates.filter(([d]) => d >= today), next = upcoming[0];
-  const opens = next && addDays(parseYmd(next[0]), -COZY.bookAheadDays), bookable = next && ymd(opens) <= today;
+  // ----- Cozy Wednesday: upcoming dates and the saving per service. A date can be requested once it is among the next open days. -----
+  const upcoming = wednesday.dates.filter(([d]) => d >= today), next = upcoming[0], bookable = next && days.includes(next[0]);
+  let opens = ''; // the first day on which that date enters the booking window
+  if (next && !bookable) for (let d = today; d < next[0]; d = ymd(addDays(parseYmd(d), 1))) if (COZY.bookingDays(d).includes(next[0])) { opens = d; break; }
   $('#hero-next').hidden = false;
   $('#hero-next').innerHTML = next ? `Next Cozy Wednesday: <b>${fmtDate(next[0], false)}</b> · ${esc(next[1])}` : 'The next Cozy Wednesday will be announced soon.';
   $('#wed-dates').innerHTML = upcoming.length
     ? upcoming.map(([d, label], i) => `<li><time datetime="${d}">${fmtDate(d)}</time>${i ? '' : '<b class="next">Next</b>'}<span>${esc(label)}</span></li>`).join('')
     : '<li><span>The next Cozy Wednesday dates will be announced here soon.</span></li>';
-  $('#wed-note').textContent = next && !bookable ? `Booking for ${fmtDate(next[0], false)} opens on ${fmtDate(opens, false)}, ${COZY.bookAheadDays} days before.` : '';
+  $('#wed-note').textContent = opens ? `Booking requests for ${fmtDate(next[0], false)} open on ${fmtDate(opens, false)}.` : '';
   if (bookable) { $('#wed-book').href = `book.html?date=${next[0]}`; $('#wed-book').textContent = 'Book a Cozy Wednesday'; }
   $('#wed-tiles').innerHTML = services.map(s => `<li class="wed-tile tilt"><span class="off" data-pop>${money(s.wedOff)} off</span><b>${esc(s.name)}</b>
     <small><s>${money(s.price)}</s> <span>${money(s.price - s.wedOff)}</span></small>
@@ -45,8 +47,7 @@
   $('#deals-benefits').innerHTML = [
     `${deals.trialMonths}-month free-wash trial`,
     `${deals.freeWashes} free washes included`,
-    'See your activation and trial end dates in your account',
-    "We'll remind you before your trial ends",
+    'We confirm your start and end dates by email',
   ].map(b => `<li>${esc(b)}</li>`).join('');
   $('#member-card').innerHTML = `
     <div class="mc-top"><span>Cozy Deals</span><em>Example</em></div>
@@ -56,7 +57,7 @@
       <div><dt>Activated</dt><dd>${fmtDate(start, false)}</dd></div>
       <div><dt>Trial ends</dt><dd>${fmtDate(end, false)}</dd></div>
     </dl>
-    <p class="hint" style="color:#9FB6CE;margin-top:1rem">If you joined today. Dates are calculated automatically.</p>`;
+    <p class="hint" style="color:#9FB6CE;margin-top:1rem">Example only. We confirm your real dates by email.</p>`;
   $('#deals-rules').innerHTML = [
     ['Qualifying wash', qualifying],
     ['Redemption limit', `1 free wash every ${deals.minDaysBetween} days`],
@@ -102,16 +103,6 @@
     ['Address', `<span>${esc(contact.address)}</span>`],
   ].map(([k, v]) => `<li><small>${k}</small>${v}</li>`).join('');
 
-  // No backend yet: the form hands the message to the visitor's own email app.
-  FORMS.contact = f => {
-    const g = id => f.elements[id].value.trim();
-    const body = `${g('c-message')}\n\n— ${g('c-name')} (${g('c-email')})`;
-    location.href = `mailto:${contact.email}?subject=${encodeURIComponent('Website message from ' + g('c-name'))}&body=${encodeURIComponent(body)}`;
-    toast('Opening your email app…');
-  };
-
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
   // ----- hero headline types itself in (letters keep their final text; screen readers get the whole sentence) -----
   const h1 = $('#hero-title');
   if (!calm) {
@@ -128,21 +119,4 @@
     walk(h1); h1.classList.add('typing');
     setTimeout(() => h1.classList.replace('typing', 'typed'), n * 36 + 750);
   }
-
-  // ----- 3D hero: fetched once the page is idle. Without WebGL (or with Data Saver) the static illustration stays. -----
-  const stage = $('#hero-stage');
-  const boot3d = () => {
-    const el = document.createElement('script'); el.src = 'js/hero3d.bundle.js';
-    el.onload = () => {
-      const car = window.CozyHero3D.start(stage, $('#hero-canvas'), { reduced: calm });
-      if (!car) return; // no WebGL: the illustration stays
-      stage.classList.add('is-3d');
-      $('.views').addEventListener('click', e => {
-        const b = e.target.closest('[data-view]'); if (!b) return;
-        car.view(b.dataset.view); $$('.views button').forEach(x => x.setAttribute('aria-pressed', x === b));
-      });
-    };
-    document.head.append(el);
-  };
-  if (!navigator.connection?.saveData) addEventListener('load', () => (window.requestIdleCallback || setTimeout)(boot3d, { timeout: 1500 }));
 })();

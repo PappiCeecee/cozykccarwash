@@ -1,17 +1,20 @@
-/* Cozy K.C Car Wash — site data and settings.
-   Phase 1: static data + a localStorage demo store. Phase 3 moves services, bookings and announcements to
-   Supabase; Phase 5 lets the owner edit them in the admin dashboard.
+/* Cozy K.C Car Wash — site data and settings. The site is static: there is no database or login. Forms email the
+   business through Web3Forms (see config.js). Edit this file to change services, prices, hours and news.
    TODO(owner) marks details only the business can supply. */
 const COZY = {
   name: 'Cozy K.C Car Wash',
   tagline: 'Get Cozy with us.',
-  demo: true, // shows "demo mode" notes wherever the backend is not connected yet; set false in Phase 3
+  tz: 'Africa/Johannesburg', // "today", opening day and booking days are always read in South African time
 
   contact: { // TODO(owner): real details
     phone: '+27 00 000 0000',
     email: 'cozykc.carwash@gmail.com', // the owner's address: contact form, booking emails, footer
     address: 'Business address to be added',
+    whatsapp: '', // TODO(owner): WhatsApp number in international form without +, e.g. '27821234567'. Empty hides the WhatsApp button on phones.
   },
+  // TODO(owner): your own Calendly event link, e.g. 'https://calendly.com/cozykc/wash'. Empty hides the "book an exact time" option.
+  // Calendly itself emails the customer and you when someone books, with no server of ours.
+  calendly: { url: '' },
   social: { // TODO(owner): real profile links
     Facebook: 'https://www.facebook.com/',
     Instagram: 'https://www.instagram.com/',
@@ -27,13 +30,11 @@ const COZY = {
   closedDates: ['2026-12-25', '2026-12-26', '2027-01-01'], // TODO(owner): public holidays / shutdowns
 
   // TODO(owner): opening day as 'YYYY-MM-DD'. While today is earlier, only the booking page (and legal terms) opens and
-  // bookings start from this date. null = already open. Browser-only gate: Phase 3 enforces it on the server too.
+  // booking requests start from this date. null = already open.
   opensOn: null,
 
-  bays: 2,            // vehicles that can be washed at the same time (prevents double-booking)
-  slotStep: 30,       // minutes between bookable start times
-  leadMinutes: 60,    // earliest booking from "now" on the same day
-  bookAheadDays: 60,
+  slotStep: 60,       // minutes between the start times offered (60 = hourly)
+  bookingWindow: 15,  // a request can ask for any of the next 15 open days, starting tomorrow
 
   vehicles: [ // price = service base price x mult, rounded to the nearest R5
     { id: 'sedan', label: 'Hatchback / Sedan', mult: 1 },
@@ -41,7 +42,7 @@ const COZY = {
     { id: 'bakkie', label: 'Bakkie / Van', mult: 1.4 },
   ],
 
-  // TODO(owner): sample prices and durations. Phase 5 edits these from the admin dashboard.
+  // TODO(owner): sample prices and durations.
   services: [
     { id: 'exterior', name: 'Exterior Wash', price: 80, minutes: 30, img: 'assets/img/exterior.svg', wedOff: 25,
       blurb: 'A careful hand wash and rinse, wheel and tyre clean, exterior glass and a streak-free dry.' },
@@ -55,10 +56,10 @@ const COZY = {
       blurb: 'Bundles that bring our services together at a better price, such as the Cozy Combo: Full Wash, Interior Cleaning and a hand wax.' },
   ],
 
-  // Cozy Wednesday: three special Wednesdays a year. On these dates each service is a flat amount cheaper (the service's
+  // Cozy Wednesday: special Wednesdays. On these dates each service is a flat amount cheaper (the service's
   // `wedOff`, taken off the price automatically when booking). TODO(owner): confirm the dates and which service gets which amount.
   wednesday: {
-    dates: [['2027-09-01', 'Spring Day special'], ['2027-12-08', 'December special'], ['2027-12-22', 'December special']],
+    dates: [['2027-01-06', 'Our first Cozy Wednesday'], ['2027-09-01', 'Spring Day special'], ['2027-12-08', 'December special'], ['2027-12-22', 'December special']],
   },
 
   // Cozy Deals membership. TODO(owner): these rules are proposals to confirm before launch.
@@ -72,7 +73,7 @@ const COZY = {
 
   categories: ['Company Updates', 'Special Offers', 'Operating Hours', 'Service Updates', 'Important Notices', 'Membership Promotions'],
 
-  // Sample announcements. Phase 5 replaces these with owner-published ones (immediate or scheduled).
+  // Sample announcements. A post whose date is in the future stays hidden until that day (SA time), so you can schedule one by editing this list.
   announcements: [
     { id: 1, category: 'Membership Promotions', date: '2026-12-18', branch: '',
       headline: 'Introducing Cozy Deals',
@@ -83,7 +84,7 @@ const COZY = {
       headline: 'Festive season trading hours',
       topic: 'our festive season trading hours',
       body: ['We will be closed on 25 and 26 December and on 1 January.',
-             'Normal opening hours resume on the next trading day. Book online to secure your slot.'] },
+             'Normal opening hours resume on the next trading day. Send a booking request online and we will confirm your time.'] },
     { id: 3, category: 'Company Updates', date: '2026-12-10', branch: '',
       headline: 'Book your wash online',
       topic: 'online booking',
@@ -91,5 +92,22 @@ const COZY = {
   ],
 };
 
-// ponytail: the date gate is read in the browser only; a visitor can bypass it until Phase 3 checks it on the server.
-COZY.isOpen = (now = new Date()) => !COZY.opensOn || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}` >= COZY.opensOn;
+/** Today in South Africa as "YYYY-MM-DD", whatever time zone the visitor's device is set to. */
+COZY.today = (now = new Date()) => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: COZY.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now).map(x => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}`;
+};
+// ponytail: the date gate is read in the browser, so it hides pages but is not security.
+COZY.isOpen = (today = COZY.today()) => !COZY.opensOn || today >= COZY.opensOn;
+
+/** The days a booking request may ask for: the next `bookingWindow` open days, starting tomorrow (or on opening day if later).
+    Days with no opening hours and `closedDates` are skipped. A booking is a request, not a held slot. */
+COZY.bookingDays = (today = COZY.today()) => {
+  const first = COZY.opensOn && COZY.opensOn > today ? COZY.opensOn : null, d = new Date((first || today) + 'T12:00:00Z'), out = []; // noon UTC: whole-day steps never slip a date
+  if (!first) d.setUTCDate(d.getUTCDate() + 1);
+  for (let i = 0; out.length < COZY.bookingWindow && i < 400; i++, d.setUTCDate(d.getUTCDate() + 1)) {
+    const s = d.toISOString().slice(0, 10);
+    if (COZY.hours[d.getUTCDay()] && !COZY.closedDates.includes(s)) out.push(s);
+  }
+  return out;
+};

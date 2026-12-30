@@ -1,15 +1,13 @@
 /* Cozy K.C Car Wash — motion layer: click ripple, magnetic buttons, card tilt, scroll-velocity lean, number pop-in,
    hero parallax and the header search. Loaded last; the site works the same without it, just still. */
 (() => {
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
-  const root = document.documentElement;
 
   /** Replays the pop animation on `el` (booking.js uses it when the price changes). */
   window.popIn = el => { if (!el || calm) return; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); };
 
   // ---------- header search (works with or without motion) ----------
-  const today = ymd(new Date());
+  const today = COZY.today();
   const INDEX = () => [
     ['Book a wash', 'Service, vehicle, date and time', 'book.html'],
     ...COZY.services.map(s => [s.name, `from ${money(s.price)}`, `book.html?service=${s.id}`]),

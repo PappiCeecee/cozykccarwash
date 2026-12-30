@@ -1,55 +1,74 @@
-# Cozy K.C Car Wash — website (Phase 1: frontend)
+# Cozy K.C Car Wash — website
 
-Static HTML, CSS and vanilla JavaScript. No build step to run the site. The only built file is the 3D hero (`js/hero3d.bundle.js`, committed): edit `src/hero3d.js`, then `npm install && npm run build:3d` (Three.js 0.160.1 + esbuild).
+A static site: plain HTML, CSS and JavaScript. No build step, no framework, no server and no database. It is served by GitHub Pages. Forms are emailed to the business by [Web3Forms](https://web3forms.com) straight from the visitor's browser. (A real back end, with confirmation emails to customers, is deliberately the last project.)
 
 | Page | What it has |
 |---|---|
-| `index.html` | Hero (3D car, Book and Cozy Wednesday buttons), quick-book bar, services, Cozy Wednesday, about + hours, Cozy Deals, news & updates, contact |
-| `book.html` | 5-step booking wizard (service, vehicle, date and time, details, review) |
+| `index.html` | Hero picture, quick-book bar, services, Cozy Wednesday, about + hours, Cozy Deals, news, contact form |
+| `book.html` | 5-step booking **request** (service, vehicle, day and time, details, review) |
 | `legal.html` | Privacy Policy and Terms (drafts) |
 
-The header, footer (with the **Powered by ROASOD** credit), and the Log in / Register / Forgot-password dialogs are built once in `js/site.js`, so every page gets them.
+The header, day/night toggle, footer, phone bar and the Cozy Deals dialog are built once in `js/site.js`, so every page gets them (including the **ROASOD-websites** credit, which must stay).
 
-## Run it
+## The one thing you must do: switch the forms on
 
-```
-python3 -m http.server 8000     # then open http://localhost:8000
-```
+1. Go to https://web3forms.com, enter `cozykc.carwash@gmail.com` and they email you an **Access Key**.
+2. Paste it into `config.js` (`window.CKC_FORM = { key: '…' }`) and push. The key is public by design; it can only send email *to your inbox*.
+3. Send one test booking and one test message on the live site, and check your **Spam** folder the first time.
 
-Deploy: push the folder to a Git repo and import it in Vercel (Framework: Other, no build command, output directory = the folder root), or run `vercel` inside the folder.
+Until the key is set, every form says "Online forms are being set up. Please call us…" and sends nothing.
 
-## Preview mode (what is real and what is not yet)
+## How the forms behave
 
-Nothing is sent to a server yet. Phase 1 stores accounts and bookings **in the visitor's browser only**, and every place that matters says so (`COZY.demo` in `js/data.js`; set it to `false` in Phase 3 to hide the notes).
+- **Booking is a request, not a held slot.** The visitor picks one of the next 15 *open* days (from tomorrow, South African time, skipping `closedDates`) and an hourly start time that finishes before closing. The success screen says we received the request and will contact them to confirm; nothing is reserved.
+- Every submission is emailed to you with a reference (`CKC-12345`), the type (Booking request / Message / Cozy Deals request), name, phone, email, service, vehicle, preferred day and time, estimated price and message. The same reference is shown on the visitor's screen. `replyto` is the visitor's email, so you just press Reply.
+- Checked in the browser first: name 2+ characters, phone 7–30 digits/`+`/spaces/brackets/dashes, valid email, message required, a day and a time for bookings, every text field at most 2000 characters.
+- A hidden `website` field catches bots: if it is filled the visitor sees a normal success screen and nothing is sent.
+- If the network fails or Web3Forms refuses, the visitor gets a friendly message with the phone number, the form stays filled and the button works again.
+- Anything a visitor types is put on screen with `textContent`, never as HTML.
 
-- Registration, login, bookings and the availability / double-booking check all work end to end in the browser. Passwords are validated and then discarded, never stored.
-- Forgot-password, booking confirmation emails, Cozy Deals payment and owner approval are **not** connected yet. The site says so instead of pretending.
-- The contact form opens the visitor's email app (`mailto:`).
+### Emails to the customer, and notifying you
+
+- **You** are notified by the Web3Forms email itself (subject: `Booking request CKC-12345: Jane Doe`, `Message CKC-…`, `Cozy Deals request CKC-…`).
+- **The customer** can get an automatic "we received your request" email with Web3Forms' **Autoresponder**, which is a paid (Pro) setting in their dashboard; no code change is needed because the forms already use an `Email` field. The free plan cannot email the customer.
+- **Calendly** (optional): put *your own* Calendly event link in `COZY.calendly.url` in `js/data.js`. The booking page then shows "Book instantly with Calendly", and Calendly emails the customer and you itself. Left empty, the option is hidden. (The Calendly account that was connected while building this belongs to the web agency, not the car wash, so it was **not** used.)
+- Branded confirmation/feedback emails, status updates and a customer database need a real back end. That is the last project.
+
+## Day / night mode
+
+Light by default. The sun/moon button in the header switches, saves the choice in `localStorage` (`ckc_theme`, inside try/catch) and a tiny script in each page's `<head>` applies it before the first paint, so there is no flash. It also updates `<meta name="theme-color">`. Where the browser supports view transitions the new theme grows out of the button.
+
+## Phones
+
+Mobile-first layout, safe-area padding for notched phones, finger-sized tap targets, the right keyboard per field, and a bottom bar with **Call**, **WhatsApp** (set `COZY.contact.whatsapp`, e.g. `'27821234567'`) and **Book now**. The bar hides while the keyboard is open and on wide screens.
 
 ## Cozy Wednesday and opening day (both in `js/data.js`)
 
-- `COZY.wednesday.dates`: the three discount days (Spring Day 1 Sep 2027, 8 Dec 2027, 22 Dec 2027). **Confirm them**: the brief said "December before the 25th and on Spring Day and December", so the third date is a guess. Each service's `wedOff` is its Rand discount (R25 Exterior, R50 Full, R75 Interior, R125 Packages, R150 Detailing); change the mapping if it should be different. The saving is shown on the home page, the booking summary and the confirmation.
-- `COZY.opensOn`: `null` = open. Set it to a date such as `'2027-02-01'` and, until then, `index.html` redirects to `book.html`, the header and footer shrink to the brand and the booking link, and bookings can only be made from that date. `legal.html` stays reachable because the booking consent links to it. This gate runs in the browser; Phase 3 must enforce the same rule on the server.
-- Owner email is `COZY.contact.email` (`cozykc.carwash@gmail.com`; the brief said "gmai.com", which looks like a typo, so check). While nothing is sent from a server, the booking confirmation has an "Email this booking to us" button that opens a ready-made email to this address.
+- `COZY.wednesday.dates`: the first Cozy Wednesday is **6 January 2027**; Spring Day (1 Sep 2027) and the two December dates (8 and 22 Dec 2027) are still my guesses: **confirm them**. Each service's `wedOff` is its Rand discount (R25 Exterior, R50 Full, R75 Interior, R125 Packages, R150 Detailing). The saving shows on the home page, the booking summary and the confirmation.
+- `COZY.opensOn`: `null` = open. Set a date such as `'2027-02-01'` and, until then, `index.html` redirects to `book.html`, the header and footer shrink to the brand and booking link, and requests can only be for that date or later. This gate runs in the browser, so it hides pages; it is not security.
+- Owner email is `COZY.contact.email` (`cozykc.carwash@gmail.com`; the brief said "gmai.com", which looked like a typo, so check).
 
-## Replace before launch (search for `TODO(owner)` in `js/data.js`)
+## Replace before launch (search for `TODO(owner)`)
 
-1. Phone, email, address, social links.
-2. Opening hours and closed dates (public holidays). Keep `hours` and `hoursText` in sync.
-3. Services: names, prices, durations, descriptions. Number of washing bays (`bays`) controls how many cars can be booked at the same time.
-4. **Cozy Deals rules.** Proposed defaults: R250 once-off, no auto-renewal, 6 free Exterior Washes, one per 14 days, standard prices after the 3 months. Confirm or change them (`deals` in `data.js`, and the wording in `legal.html`).
-5. Photography. The images are original illustrations. Drop real photos into `assets/img/` and change each `img` path in `js/data.js` (and the hero `<img>` in `index.html`). `node tools/make-art.js` regenerates the illustrations.
+1. `config.js` access key (above).
+2. `js/data.js`: phone (it appears in the form error messages), address, social links, WhatsApp number, Calendly link.
+3. Opening hours and closed dates (public holidays). Keep `hours` and `hoursText` in sync.
+4. Services: names, prices, durations. **Cozy Deals rules**: R250 once-off, no auto-renewal, 6 free Exterior Washes, one per 14 days: confirm or change (`deals`, and the wording in `legal.html`). Joining is a request; you reply with how to pay and activate the member after payment.
+5. **Hero picture**: put your photo in `assets/img/` and change `src` and `alt` of the `.hero-photo` image in `index.html` (landscape, about 1200 × 900). The default is an illustration; the other card images in `assets/img/` are illustrations too (`node tools/make-art.js` regenerates them).
 6. Have a South African legal adviser review `legal.html` (POPIA).
-7. Add the live domain: `<link rel="canonical">`, `robots.txt`, `sitemap.xml`, and make the `og:image` URL in `index.html` absolute (`https://your-domain/assets/logo/og-image.png`) so link previews work.
-8. Logo pack (`assets/logo/`, built from the supplied artwork): `logo.svg` (vector), `logo.png` (full-size transparent master), `logo-136/272/408.webp` (header, 1x/2x/3x), `logo-360/720/1080.webp` (hero and footer), `favicon.svg` + `favicon.ico` + `apple-touch-icon.png` + `icon-192/512/maskable-512.png` (the stacked K / C mark, wired up through `site.webmanifest`), `og-image.png` (link previews) and `avatar-800.png` (social profile picture). The original file is in `brand/`. It had a checkerboard baked into the pixels, so the background was cut out and `logo.svg` was auto-traced from it (the windscreen shine was restored by hand). A designer's own vector file, and an official icon mark, would be crisper; swap them in under the same names.
+7. Add the live domain: `<link rel="canonical">`, `robots.txt`, `sitemap.xml`, and make the `og:image` URL in `index.html` absolute so link previews work.
+8. Logo pack (`assets/logo/`): `logo.svg`, `logo.png`, `logo-136/272/408.webp` (header), `logo-360/720/1080.webp` (hero and footer), favicon and app icons (wired through `site.webmanifest`), `og-image.png`, `avatar-800.png`. The original file is in `brand/`; the background was cut out and the SVG auto-traced, so a designer's own vector would be crisper.
 
-## Check it
+## Run and test
 
-`python3 tools/smoke-test.py [screenshot_folder]` needs Playwright and Chrome. It runs about 130 checks: validation, booking flow, double-booking prevention, trial-date maths, Cozy Wednesday pricing, the pre-opening gate, the 3D hero (with and without WebGL and with reduced motion), search, motion hooks, text contrast, no gradients except the hero glow, the ROASOD credit on every page, no horizontal scroll at 320 to 1280 px, and no console errors.
+```
+python3 -m http.server 8000     # then open http://localhost:8000
+npm install && npm test         # jsdom suite, ~25 checks, no network
+python3 tools/smoke-test.py     # real Chrome via Playwright: layout, phones, contrast, no console errors
+```
 
-## Hand-off notes for the next phases
+`npm test` loads the real pages in jsdom with a mocked `fetch` and checks every validation message, the exact JSON sent to Web3Forms, the honeypot, the key-unset / offline / rejected / timeout cases, that the reference on screen equals the one in the email, that closed days are never offered, South African "today", dark-mode saving and restoring (also when storage is blocked), the footer credit, Calendly and the phone bar, and that no leftover back-end code (old database client, API route or admin page) remains.
 
-- **Phase 2 (auth):** replace `FORMS.register / login / forgot` in `js/site.js` and the `user` / `users` storage with Supabase Auth. Keep the dialog markup and `validate()`.
-- **Phase 3 (backend):** replace `loadBookings()` and `saveBooking()` at the top of `js/booking.js` with API calls, and enforce the same bay-conflict rule server-side (the database must be the final authority). Move `COZY.services` and `COZY.announcements` into tables; `home.js` already hides announcements whose `date` is in the future, which is the scheduled-publishing rule.
-- **Phase 4 (payments):** the "Register to join Cozy Deals" button becomes a Paystack checkout. Activate the membership only from the server-side payment verification, never from the browser.
-- **Phase 5 (owner dashboard):** a separate page and role; it should reuse `site.js` so the ROASOD credit stays on every page.
+## Deploy
+
+Push to `main`. In the GitHub repo: Settings → Pages → Deploy from a branch → `main` / root.
