@@ -174,7 +174,7 @@ test('key not set: friendly "being set up" message with the phone number, nothin
   fillContact(w);
   $(w, '[data-form=contact]').requestSubmit();
   await until(() => !$(w, '.form-err').hidden);
-  assert.match($(w, '.form-err').textContent, /^Online forms are being set up\. Please call us on \+27 00 000 0000/);
+  assert.match($(w, '.form-err').textContent, /^Online forms are being set up\. Please call us on \+27 84 693 0400/);
   assert.equal(calls.length, 0);
   assert.equal($(w, '#c-name').value, 'Jane Doe');
 });
@@ -186,7 +186,7 @@ for (const [label, impl] of [['network failure', () => Promise.reject(new TypeEr
     const btn = $(w, '[data-form=contact] [type=submit]');
     $(w, '[data-form=contact]').requestSubmit();
     await until(() => !$(w, '.form-err').hidden);
-    assert.match($(w, '.form-err').textContent, /We couldn't send that just now\. Please try again, or call us on \+27 00 000 0000/);
+    assert.match($(w, '.form-err').textContent, /We couldn't send that just now\. Please try again, or call us on \+27 84 693 0400/);
     await wait(250);
     assert.equal(btn.hasAttribute('aria-busy'), false); assert.equal(btn.textContent, 'Send message');
     assert.equal($(w, '#c-message').value, 'Do you wash bakkies?');
@@ -292,7 +292,7 @@ test('booking: honeypot sends nothing but shows the normal success screen', asyn
 });
 
 test('booking: key not set, offline and rejected all keep the request filled and usable', async () => {
-  for (const [opts, re] of [[{ key: '' }, /^Online forms are being set up\. Please call us on \+27 00 000 0000/], [{ fetchImpl: () => Promise.reject(new Error('offline')) }, /call us on \+27 00 000 0000/], [{ fetchImpl: REJECT }, /call us on \+27 00 000 0000/]]) {
+  for (const [opts, re] of [[{ key: '' }, /^Online forms are being set up\. Please call us on \+27 84 693 0400/], [{ fetchImpl: () => Promise.reject(new Error('offline')) }, /call us on \+27 84 693 0400/], [{ fetchImpl: REJECT }, /call us on \+27 84 693 0400/]]) {
     const { w, calls } = await bookThrough(opts);
     const btn = $(w, '[type=submit]');
     $(w, '#book-form').requestSubmit();
@@ -325,10 +325,12 @@ test('Calendly stays hidden until the owner sets a link; then it loads only on r
   assert.match(src, /background_color=ffffff/);
 });
 
-test('phone bar: Call always, WhatsApp only when a number is set, Book now hidden on the booking page', async () => {
+test('phone bar: Call always, WhatsApp when a number is set, Book now hidden on the booking page', async () => {
   const home = await load('index.html');
-  assert.match($(home.w, '.m-bar a[href^="tel:"]').href, /^tel:\+27000000000$/);
-  assert.equal($$(home.w, '.m-bar a[href*="wa.me"]').length, 0);
+  assert.match($(home.w, '.m-bar a[href^="tel:"]').href, /^tel:\+27846930400$/);
+  assert.equal($(home.w, '.m-bar a[href*="wa.me"]').href, 'https://wa.me/27846930400');
+  const none = await load('index.html', { patch: "\nCOZY.contact.whatsapp = '';" });
+  assert.equal($$(none.w, '.m-bar a[href*="wa.me"]').length, 0);
   assert.equal($(home.w, '.m-bar a.primary').getAttribute('href'), 'book.html');
   const wa = await load('book.html', { patch: "\nCOZY.contact.whatsapp = '27821234567';" });
   assert.equal($(wa.w, '.m-bar a[href*="wa.me"]').href, 'https://wa.me/27821234567');

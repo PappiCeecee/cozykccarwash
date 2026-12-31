@@ -7,10 +7,10 @@ const COZY = {
   tz: 'Africa/Johannesburg', // "today", opening day and booking days are always read in South African time
 
   contact: { // TODO(owner): real details
-    phone: '+27 00 000 0000',
+    phone: '+27 84 693 0400', // 084 693 0400
     email: 'cozykc.carwash@gmail.com', // the owner's address: contact form, booking emails, footer
     address: 'Business address to be added',
-    whatsapp: '', // TODO(owner): WhatsApp number in international form without +, e.g. '27821234567'. Empty hides the WhatsApp button on phones.
+    whatsapp: '27846930400', // WhatsApp number in international form without +. Empty hides the WhatsApp button on phones.
   },
   // TODO(owner): your own Calendly event link, e.g. 'https://calendly.com/cozykc/wash'. Empty hides the "book an exact time" option.
   // Calendly itself emails the customer and you when someone books, with no server of ours.
@@ -18,7 +18,7 @@ const COZY = {
   social: { // TODO(owner): real profile links
     Facebook: 'https://www.facebook.com/',
     Instagram: 'https://www.instagram.com/',
-    WhatsApp: 'https://wa.me/',
+    WhatsApp: 'https://wa.me/27846930400',
   },
 
   // TODO(owner): confirm opening hours. Keys are weekdays (0 = Sunday). Keep hoursText in sync.

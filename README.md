@@ -51,7 +51,7 @@ Mobile-first layout, safe-area padding for notched phones, finger-sized tap targ
 ## Replace before launch (search for `TODO(owner)`)
 
 1. `config.js` access key (above).
-2. `js/data.js`: phone (it appears in the form error messages), address, social links, WhatsApp number, Calendly link.
+2. `js/data.js`: address, Facebook and Instagram links, Calendly link (the phone and WhatsApp number, 084 693 0400, are set and show in the form error messages, footer, contact list and phone bar).
 3. Opening hours and closed dates (public holidays). Keep `hours` and `hoursText` in sync.
 4. Services: names, prices, durations. **Cozy Deals rules**: R250 once-off, no auto-renewal, 6 free Exterior Washes, one per 14 days: confirm or change (`deals`, and the wording in `legal.html`). Joining is a request; you reply with how to pay and activate the member after payment.
 5. **Hero picture**: put your photo in `assets/img/` and change `src` and `alt` of the `.hero-photo` image in `index.html` (landscape, about 1200 × 900). The default is an illustration; the other card images in `assets/img/` are illustrations too (`node tools/make-art.js` regenerates them).
