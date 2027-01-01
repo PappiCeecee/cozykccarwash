@@ -1,58 +1,10 @@
 // Offline checks for everything that has no server: forms, booking requests, honeypot, errors, dark mode, footer, clean-up.
 // Runs the real pages in jsdom with a mocked fetch (nothing touches the network):  npm test
-import { JSDOM, ResourceLoader, VirtualConsole } from 'jsdom';
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import test, { after } from 'node:test';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const NOW = '2026-12-30T08:00:00Z'; // a Wednesday, 10:00 in Johannesburg
-const OK = () => Promise.resolve({ ok: true, status: 200, json: async () => ({ success: true }) });
-const REJECT = () => Promise.resolve({ ok: false, status: 400, json: async () => ({ success: false, message: 'nope' }) });
-const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-
-class Loader extends ResourceLoader { // serves the repo as http://localhost/, never the network; `patch` is appended to data.js
-  constructor(patch) { super(); this.patch = patch; }
-  fetch(url) {
-    const u = new URL(url);
-    if (u.hostname !== 'localhost' || u.pathname.endsWith('.css')) return Promise.resolve(Buffer.from(''));
-    let body = fs.readFileSync(path.join(ROOT, u.pathname));
-    if (u.pathname === '/js/data.js') body = Buffer.from(body + this.patch);
-    return Promise.resolve(body);
-  }
-}
-
-/** Loads a page. Returns { w, calls, errors, eval }. `calls` collects every fetch the page makes. */
-async function load(file, { query = '', fetchImpl = OK, key = 'test-key', patch = '', setup } = {}) {
-  const calls = [], errors = [], vc = new VirtualConsole();
-  vc.on('jsdomError', e => errors.push(e.message)); vc.on('error', e => errors.push(String(e)));
-  const dom = new JSDOM(read(file), {
-    url: `http://localhost/${file}${query}`, runScripts: 'dangerously', resources: new Loader(patch), pretendToBeVisual: true, virtualConsole: vc,
-    beforeParse(w) {
-      const Real = w.Date, fixed = new Real(NOW).getTime();
-      w.Date = class extends Real { constructor(...a) { a.length ? super(...a) : super(fixed); } static now() { return fixed; } };
-      w.matchMedia = q => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
-      w.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} };
-      w.HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
-      w.HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
-      w.CSS = { escape: s => s };
-      w.fetch = (...a) => { calls.push(a); return fetchImpl(...a); };
-      setup?.(w);
-    },
-  });
-  const w = dom.window;
-  await new Promise(r => (w.document.readyState === 'complete' ? r() : w.addEventListener('load', r)));
-  if (w.CKC_FORM && key !== undefined) w.CKC_FORM.key = key;
-  return { w, calls, errors, ev: code => w.eval(code) };
-}
-const wait = ms => new Promise(r => setTimeout(r, ms));
-async function until(fn, what = 'condition') { for (let i = 0; i < 200; i++) { if (fn()) return; await wait(10); } throw new Error('timed out waiting for ' + what); }
-const type = (w, el, v) => { el.value = v; el.dispatchEvent(new w.Event('input', { bubbles: true })); };
-const body = c => JSON.parse(c[1].body);
-const $ = (w, s) => w.document.querySelector(s);
-const $$ = (w, s) => [...w.document.querySelectorAll(s)];
+import { closeAll, ROOT, NOW, OK, REJECT, read, load, wait, until, type, body, $, $$ } from './harness.mjs';
 
 const fillContact = (w, v = {}) => {
   type(w, $(w, '#c-name'), v.name ?? 'Jane Doe'); type(w, $(w, '#c-email'), v.email ?? 'jane@example.com'); type(w, $(w, '#c-message'), v.message ?? 'Do you wash bakkies?');
@@ -369,3 +321,5 @@ test('dark mode still works when the browser blocks storage', async () => {
 test('pages load without script errors', async () => {
   for (const f of ['index.html', 'book.html', 'legal.html']) assert.deepEqual((await load(f)).errors, [], f);
 });
+
+after(closeAll);

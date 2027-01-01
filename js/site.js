@@ -183,22 +183,34 @@ function headerHTML() {
 }
 
 function footerHTML() {
-  const c = COZY.contact;
-  return `<footer class="site-footer"><div class="container">
-    <div class="f-grid">
-      <div><div class="f-brand"><img src="assets/logo/logo-360.webp" srcset="assets/logo/logo-360.webp 360w, assets/logo/logo-720.webp 720w" sizes="153px" width="153" height="72" alt="${esc(COZY.name)}"></div>
-        <div class="socials">${Object.entries(COZY.social).map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join('')}</div></div>
-      <div><h2>Explore</h2><ul>
-        ${(COZY.isOpen()
-          ? [['index.html#services', 'Our Services'], ['book.html', 'Book a Wash'], ['index.html#wednesday', 'Cozy Wednesday'], ['index.html#deals', 'Cozy Deals'], ['index.html#contact', 'Contact Us']]
-          : [['book.html', 'Book a Wash']]).map(([h, t]) => `<li><a href="${h}">${t}</a></li>`).join('')}</ul></div>
-      <div><h2>Visit us</h2><ul>
-        <li>${esc(c.address)}</li><li><a href="tel:${esc(c.phone.replace(/[^+\d]/g, ''))}">${esc(c.phone)}</a></li>
-        <li><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></li></ul></div>
+  const c = COZY.contact, open = COZY.isOpen(), tel = c.phone.replace(/[^+\d]/g, '');
+  const ic = d => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  const links = a => a.map(([h, t, ext]) => `<li><a href="${esc(h)}"${ext ? ' target="_blank" rel="noopener"' : ''}>${esc(t)}</a></li>`).join('');
+  const social = Object.entries(COZY.social).filter(([, u]) => u).map(([n, u]) => [u, n, 1]); // only profiles that really exist
+  const cols = [
+    ['Services', COZY.services.map(v => [`book.html?service=${v.id}`, v.name])],
+    ['Cozy', [['index.html#wednesday', 'Cozy Wednesday'], ['index.html#deals', 'Cozy Deals'], ['index.html#news', 'News & Updates'], ['index.html#about', 'Opening hours']]],
+    ['Company', [['index.html#about', 'About us'], ['index.html#contact', 'Contact us'], ['book.html', 'Book a wash'], ['legal.html#privacy', 'Privacy']]],
+    ['Connect', [[`tel:${tel}`, c.phone], [`mailto:${c.email}`, 'Email us'], ...social]]];
+  const strip = ['Hand-washed finish', 'Online booking requests', 'Clear pricing', 'Cozy Wednesday savings', 'Cozy Deals', 'Friendly service'];
+  return `<footer class="site-footer"><div class="f-shell" data-lit>
+    <div class="f-glow" aria-hidden="true"></div><div class="f-lines" aria-hidden="true"></div><div class="f-lit" aria-hidden="true"></div>
+    <div class="f-cta">
+      <h2 class="f-talk">Let&rsquo;s talk.</h2>
+      <a class="f-mail" href="mailto:${esc(c.email)}"><span>${esc(c.email)}</span>${ic('M7 17 17 7M8 7h9v9')}</a>
+      <p class="f-sub">Or call or WhatsApp <a href="tel:${esc(tel)}">${esc(c.phone)}</a>. ${esc(COZY.tagline)}</p>
+    </div>
+    ${open ? `<ul class="f-strip" aria-label="Why customers choose us">${strip.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+    <div class="f-main">
+      <div class="f-id"><div class="f-brand"><img src="assets/logo/logo-360.webp" srcset="assets/logo/logo-360.webp 360w, assets/logo/logo-720.webp 720w" sizes="200px" width="200" height="94" alt="${esc(COZY.name)}"></div>
+        <p>We make dirty cars feel brand new. Hand washes, spotless interiors and showroom-finish detailing, booked online in about a minute.</p>
+        <p class="f-addr">${esc(c.address)}</p></div>
+      ${open ? `<nav class="f-cols" aria-label="Footer">${cols.map(([h, l]) => `<div><h2>${h}</h2><ul>${links(l)}</ul></div>`).join('')}</nav>` : `<nav class="f-cols f-solo" aria-label="Footer"><div><h2>Book</h2><ul>${links([['book.html', 'Send a booking request']])}</ul></div></nav>`}
     </div>
     <div class="f-bottom">
       <p><a href="https://roasod.vercel.app/websites/">&copy; <span id="copyright-year">2026</span> ROASOD-websites.</a></p>
-      <nav aria-label="Legal"><a href="legal.html#privacy">Privacy Policy</a><a href="legal.html#terms">Terms and Conditions</a></nav>
+      <nav aria-label="Legal"><a href="legal.html#privacy">Privacy Policy</a><a href="legal.html#terms">Terms of Use</a><a href="legal.html#cookies">Cookies</a></nav>
+      <button class="f-top" type="button" data-top>Back to top ${ic('M12 19V5M5 12l7-7 7 7')}</button>
       <p class="f-note">${esc(COZY.name)}. Prices shown online are estimates, and a booking request is not confirmed until we contact you.</p>
     </div></div></footer>`;
 }
@@ -206,8 +218,8 @@ function footerHTML() {
 // ---------- phone quick-actions bar (CSS shows it on small screens only) ----------
 const mobileBarHTML = () => {
   const c = COZY.contact, ic = d => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-  return `<nav class="m-bar" aria-label="Quick actions"><a href="tel:${esc(c.phone.replace(/[^+\d]/g, ''))}">${ic('M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3.1-8.7A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z')}Call</a>${
-    c.whatsapp ? `<a href="https://wa.me/${esc(c.whatsapp)}" target="_blank" rel="noopener">${ic('M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.1a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 8.5-8.5h.5a8.5 8.5 0 0 1 8 8z')}WhatsApp</a>` : ''}${
+  return `<nav class="m-bar" aria-label="Quick actions"><a aria-label="Call us" href="tel:${esc(c.phone.replace(/[^+\d]/g, ''))}">${ic('M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3.1-8.7A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z')}Call</a>${
+    c.whatsapp ? `<a aria-label="WhatsApp us" href="https://wa.me/${esc(c.whatsapp)}" target="_blank" rel="noopener">${ic('M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.1a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 8.5-8.5h.5a8.5 8.5 0 0 1 8 8z')}WhatsApp</a>` : ''}${
     /book\.html$/.test(location.pathname) ? '' : '<a class="primary" href="book.html">Book now</a>'}</nav>`;
 };
 
@@ -237,6 +249,8 @@ $('#site-footer').innerHTML = footerHTML();
 $('#copyright-year').textContent = new Date().getFullYear();
 document.body.insertAdjacentHTML('beforeend', ($('[data-open]') ? dialogsHTML() : '') + mobileBarHTML() + '<div id="toast" class="toast" role="status" aria-live="polite"></div>');
 
+if (!calm && matchMedia('(hover: hover)').matches) { const lit = $('.f-shell'); lit && lit.addEventListener('pointermove', e => { const r = lit.getBoundingClientRect(); lit.style.setProperty('--gx', e.clientX - r.left + 'px'); lit.style.setProperty('--gy', e.clientY - r.top + 'px'); }); }
+
 document.addEventListener('click', e => {
   const t = e.target, open = t.closest('[data-open]'), cp = t.closest('[data-copy]'), more = t.closest('[data-more]');
   if (open) { e.preventDefault(); return openDlg(open.dataset.open); }
@@ -245,6 +259,7 @@ document.addEventListener('click', e => {
   if (more) { const box = more.closest('.form-done'), f = box.previousElementSibling; box.remove(); f.reset(); f.hidden = false; return $('input, textarea', f).focus(); }
   if (t.closest('[data-close]')) return t.closest('dialog').close();
   if (t.matches('dialog')) return t.close(); // click on the backdrop
+  if (t.closest('[data-top]')) { scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); return void ($('.skip')?.focus({ preventScroll: true })); }
   const th = t.closest('.theme-toggle'); if (th) return toggleTheme(th);
   const tog = t.closest('.nav-toggle');
   if (tog) {

@@ -16,8 +16,8 @@ const COZY = {
   // Calendly itself emails the customer and you when someone books, with no server of ours.
   calendly: { url: '' },
   social: { // TODO(owner): real profile links
-    Facebook: 'https://www.facebook.com/',
-    Instagram: 'https://www.instagram.com/',
+    Facebook: '', // TODO(owner): your page link. Empty hides it from the footer.
+    Instagram: '', // TODO(owner): your profile link. Empty hides it from the footer.
     WhatsApp: 'https://wa.me/27846930400',
   },
 

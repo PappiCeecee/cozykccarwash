@@ -3,7 +3,7 @@
   "private": true,
   "description": "Static site, no build step. npm is only for the tests (npm test).",
   "scripts": {
-    "test": "node tools/forms.test.mjs"
+    "test": "node --test tools/forms.test.mjs tools/otp.test.mjs backend/otp.test.mjs"
   },
   "devDependencies": {
     "jsdom": "^26.1.0"

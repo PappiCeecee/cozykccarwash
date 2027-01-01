@@ -10,3 +10,9 @@
    public repo. Never put any other secret in this site. While the key is empty the forms say they are being set up
    and send nothing. */
 window.CKC_FORM = { key: '' };
+
+/* Email verification (optional, off while the address is empty).
+   When the verification service in backend/ is running, paste its public address here, for example
+   'https://cozykc-verify.onrender.com'. Booking requests then ask the customer to confirm their email with a 4-digit
+   code, and a confirmed browser is remembered for 30 days. Nothing secret belongs in this file. */
+window.CKC_API = { url: '' };

@@ -1,0 +1,91 @@
+/* Email verification: a frosted-glass panel over a dark, warm, softly blurred background.
+   The scene is dark in both day and night mode on purpose (glass needs something to refract). */
+.otp-env { --o-green: #22C55E; --o-ink: #0A1626; position: relative; isolation: isolate; overflow: hidden; display: grid; place-items: center; background: #0A1220; color: #fff; padding: clamp(1.5rem, 5vw, 3rem) 1rem; min-height: min(760px, 78vh); }
+.otp-env::before, .otp-env::after { content: ""; position: absolute; z-index: -1; border-radius: 50%; filter: blur(80px); pointer-events: none; }
+.otp-env::before { width: 46vmax; height: 46vmax; left: -14vmax; bottom: -22vmax; background: radial-gradient(closest-side, rgb(255 168 38 / .62), rgb(255 110 30 / .22) 62%, transparent); animation: otp-drift 22s ease-in-out infinite alternate; }
+.otp-env::after { width: 38vmax; height: 38vmax; right: -12vmax; top: -18vmax; background: radial-gradient(closest-side, rgb(44 153 214 / .5), transparent); animation: otp-drift 26s ease-in-out infinite alternate-reverse; }
+@keyframes otp-drift { to { transform: translate(6vmax, -4vmax) scale(1.12); } }
+
+dialog.otp-dlg { border: 0; padding: 1rem; margin: 0; width: 100%; max-width: none; height: 100%; max-height: none; min-height: 0; background: #0A1220; }
+dialog.otp-dlg[open] { display: grid; place-items: center; animation: otp-in .35s both; }
+dialog.otp-dlg::backdrop { background: rgb(5 9 16 / .72); backdrop-filter: blur(10px); }
+@keyframes otp-in { from { opacity: 0; } }
+
+.otp-card { position: relative; width: min(100%, 400px); display: grid; border-radius: 30px; padding: 34px 28px 26px; background: rgb(255 255 255 / .075); -webkit-backdrop-filter: blur(28px) saturate(1.5); backdrop-filter: blur(28px) saturate(1.5); border: 1px solid rgb(255 255 255 / .16); box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), inset 0 -1px 0 rgb(255 255 255 / .05), 0 2px 6px rgb(0 0 0 / .3), 0 34px 80px -26px rgb(0 0 0 / .75); text-align: center; }
+.otp-card, .otp-card * { box-sizing: border-box; }
+.otp-x { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgb(255 255 255 / .08); color: #fff; font-size: 1.5rem; line-height: 1; cursor: pointer; transition: background .2s, transform .25s; }
+.otp-x:hover { background: rgb(255 255 255 / .16); transform: rotate(90deg); }
+
+/* the three screens share one cell and cross-fade */
+.otp-step { grid-area: 1 / 1; display: grid; justify-items: center; align-content: start; gap: 0; margin: 0; transition: opacity .45s ease, transform .45s cubic-bezier(.2, .8, .2, 1), visibility 0s; }
+.otp-card[data-state="email"] .otp-step:not(.s-email),
+.otp-card:is([data-state="enter"], [data-state="ok"]) .otp-step:not(.s-enter),
+.otp-card[data-state="done"] .otp-step:not(.s-done) { opacity: 0; visibility: hidden; transform: translateY(12px) scale(.98); pointer-events: none; transition: opacity .35s ease, transform .35s ease, visibility 0s .35s; }
+.otp-card[data-state="done"] .s-enter { transform: translateY(-14px) scale(.98); }
+
+.otp-ic { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: rgb(255 255 255 / .09); border: 1px solid rgb(255 255 255 / .16); box-shadow: inset 0 1px 0 rgb(255 255 255 / .2); margin-bottom: 18px; }
+.otp-ic svg { width: 26px; height: 26px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.otp-h { font-size: 1.55rem; line-height: 1.15; letter-spacing: -.02em; margin: 0 0 8px; color: #fff; font-weight: 700; outline: 0; }
+.otp-sub { margin: 0 0 6px; color: rgb(255 255 255 / .72); font-size: .98rem; line-height: 1.5; max-width: 30ch; }
+.otp-to { margin: 0 0 22px; min-height: 1.5em; color: rgb(255 255 255 / .92); font-weight: 600; font-size: .95rem; overflow-wrap: anywhere; }
+.otp-lbl { justify-self: start; margin: 18px 0 8px; font-size: .85rem; font-weight: 600; color: rgb(255 255 255 / .8); }
+.otp-input { width: 100%; height: 54px; padding: 0 16px; border-radius: 16px; border: 1px solid rgb(255 255 255 / .2); background: rgb(255 255 255 / .06); color: #fff; font: inherit; font-size: 1rem; transition: border-color .2s, box-shadow .2s, background .2s; }
+.otp-input:focus { outline: 0; border-color: var(--sun); box-shadow: 0 0 0 4px rgb(255 199 44 / .2); background: rgb(255 255 255 / .1); }
+
+/* four boxes; on success a green square takes their place */
+.otp-slot { display: grid; justify-items: center; align-items: center; width: 100%; margin-bottom: 10px; }
+.otp-slot > * { grid-area: 1 / 1; }
+.otp-boxes { display: flex; gap: clamp(8px, 2.6vw, 14px); justify-content: center; }
+.otp-boxes.shake { animation: otp-shake .45s; }
+@keyframes otp-shake { 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+.otp-box { width: clamp(46px, 15vw, 64px); height: clamp(58px, 18vw, 72px); padding: 0; border-radius: 16px; border: 1px solid rgb(255 255 255 / .18); background: rgb(255 255 255 / .06); color: #fff; font: 700 clamp(1.5rem, 6vw, 1.9rem)/1 inherit; font-family: inherit; text-align: center; caret-color: var(--sun); transition: border-color .2s, background .2s, box-shadow .2s, transform .2s; }
+.otp-box.filled { border-color: rgb(255 255 255 / .42); background: rgb(255 255 255 / .1); }
+.otp-box:focus { outline: 0; border-color: var(--sun); background: rgb(255 255 255 / .12); box-shadow: 0 0 0 4px rgb(255 199 44 / .2); transform: translateY(-2px); }
+.otp-morph { width: 76px; height: 76px; border-radius: 22px; background: var(--o-green); display: grid; place-items: center; opacity: 0; transform: scale(.3) rotate(-90deg); box-shadow: 0 14px 40px -10px rgb(34 197 94 / .55); pointer-events: none; }
+.otp-morph svg { width: 40px; height: 40px; fill: none; stroke: var(--o-ink); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 26; stroke-dashoffset: 26; }
+.otp-card[data-state="ok"] .otp-boxes { opacity: 0; transform: scale(.92); transition: opacity .3s, transform .3s; pointer-events: none; }
+.otp-card[data-state="ok"] .otp-morph { animation: otp-morph 1.1s cubic-bezier(.2, .8, .2, 1) forwards; }
+.otp-card[data-state="ok"] .otp-morph svg { animation: otp-draw .45s .62s ease-out forwards; }
+@keyframes otp-morph { 0% { opacity: 0; transform: scale(.3) rotate(-90deg); border-radius: 14px; } 40% { opacity: 1; transform: scale(1) rotate(0); border-radius: 20px; } 75% { transform: scale(1.02) rotate(180deg); border-radius: 22px; } 100% { opacity: 1; transform: scale(1) rotate(360deg); border-radius: 50%; } }
+@keyframes otp-draw { to { stroke-dashoffset: 0; } }
+
+.otp-msg { min-height: 1.4em; margin: 6px 0 14px; font-size: .9rem; line-height: 1.4; color: rgb(255 255 255 / .72); }
+.otp-msg[data-kind="err"] { color: #FFB4A8; }
+.otp-msg[data-kind="info"] { color: rgb(255 255 255 / .78); }
+
+.otp-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .55rem; width: 100%; height: 54px; border: 0; border-radius: 16px; background: #fff; color: var(--o-ink); font: inherit; font-size: 1rem; font-weight: 700; text-decoration: none; cursor: pointer; box-shadow: 0 10px 26px -12px rgb(0 0 0 / .6); transition: transform .2s, background .3s, color .3s, box-shadow .2s; }
+.otp-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 16px 30px -14px rgb(0 0 0 / .7); }
+.otp-btn:active:not(:disabled) { transform: scale(.98); }
+.otp-btn:disabled { background: rgb(255 255 255 / .12); color: rgb(255 255 255 / .5); box-shadow: none; cursor: not-allowed; }
+.otp-btn:focus-visible, .otp-link:focus-visible, .otp-x:focus-visible { outline: 2px solid var(--sun); outline-offset: 3px; }
+.otp-btn .spin, .otp-btn .otp-vtick { display: none; width: 20px; height: 20px; flex: none; }
+.otp-btn .spin { border-radius: 50%; border: 2.5px solid rgb(10 22 38 / .2); border-top-color: var(--o-ink); animation: otp-spin .7s linear infinite; }
+.otp-btn[aria-busy] { background: #fff; color: var(--o-ink); cursor: progress; }
+.otp-btn[aria-busy] .spin { display: inline-block; }
+@keyframes otp-spin { to { transform: rotate(360deg); } }
+.otp-go.ok, .otp-go.ok:disabled { background: var(--o-green); color: #04210F; opacity: 1; box-shadow: 0 12px 30px -12px rgb(34 197 94 / .6); cursor: default; }
+.otp-go.ok .otp-vtick { display: inline-block; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.otp-resend { margin: 18px 0 0; font-size: .92rem; color: rgb(255 255 255 / .7); }
+.otp-link { background: none; border: 0; padding: 4px 2px; font: inherit; font-weight: 600; color: #fff; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; border-radius: 6px; transition: opacity .2s; }
+.otp-link:hover:not(:disabled) { opacity: .75; }
+.otp-link:disabled { color: rgb(255 255 255 / .55); text-decoration: none; cursor: default; font-variant-numeric: tabular-nums; }
+
+.otp-big { width: 84px; height: 84px; border-radius: 50%; background: var(--o-green); display: grid; place-items: center; margin-bottom: 20px; box-shadow: 0 16px 44px -10px rgb(34 197 94 / .6); }
+.otp-big svg { width: 44px; height: 44px; fill: none; stroke: var(--o-ink); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.otp-card[data-state="done"] .otp-big { animation: otp-pop .6s cubic-bezier(.2, 1.3, .3, 1) both; }
+@keyframes otp-pop { from { transform: scale(.4); opacity: 0; } }
+.otp-status { list-style: none; margin: 18px 0 24px; padding: 0; display: grid; gap: 10px; width: 100%; text-align: left; }
+.otp-status li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: rgb(255 255 255 / .06); border: 1px solid rgb(255 255 255 / .1); font-weight: 600; font-size: .95rem; }
+.otp-status li::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--o-green); box-shadow: 0 0 0 4px rgb(34 197 94 / .2); flex: none; }
+.otp-replay { margin-top: 14px; }
+
+.otp-stage-page { padding: 0; }
+@media (max-width: 380px) { .otp-card { padding: 28px 18px 22px; border-radius: 26px; } }
+@media (prefers-reduced-motion: reduce) {
+  .otp-env::before, .otp-env::after { animation: none; }
+  .otp-step, .otp-card[data-state] .otp-step { transition-duration: .01s; transform: none !important; }
+  .otp-card[data-state="ok"] .otp-morph { animation: none; opacity: 1; transform: none; border-radius: 50%; }
+  .otp-card[data-state="ok"] .otp-morph svg { animation: none; stroke-dashoffset: 0; }
+  .otp-card[data-state="done"] .otp-big { animation: none; }
+  .otp-btn .spin { animation-duration: 1.6s; }
+}

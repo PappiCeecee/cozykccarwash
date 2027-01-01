@@ -128,8 +128,13 @@
   async function submit() {
     const s = svcOf(S.service), v = vehOf(S.vehicle);
     S.pending ||= newRef(); // the same reference is reused if the visitor retries after a failure
+    if (window.CKCOtp?.enabled && S.verified !== S.email.trim().toLowerCase()) { // optional: confirm the address with a one-time code first
+      const ok = await CKCOtp.ensure(S.email);
+      if (!ok) return showErr('Please confirm your email with the code we send, then send your request.');
+      S.verified = ok.email;
+    }
     const r = await send('Booking request', {
-      Name: S.name, Phone: S.phone, Email: S.email, Service: s.name, Vehicle: v.label,
+      Name: S.name, Phone: S.phone, Email: S.email, ...(S.verified ? { 'Email verified': 'Yes, confirmed with a one-time code' } : {}), Service: s.name, Vehicle: v.label,
       'Preferred date': fmtDate(S.date), 'Preferred time': S.time, 'Estimated price': money(priceOf(s, v, S.date)), Message: S.notes,
     }, { ref: S.pending, trap: S.hp });
     if (!r.ok) return showErr(failText(r.why));
