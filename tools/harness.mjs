@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+export const PAGES = ['index.html', 'services.html', 'cozy-wednesday.html', 'gallery.html', 'deals.html', 'about.html', 'news.html', 'contact.html', 'book.html', 'legal.html', 'verify.html'];
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const NOW = '2026-12-30T08:00:00Z'; // a Wednesday, 10:00 in Johannesburg
 export const OK = () => Promise.resolve({ ok: true, status: 200, json: async () => ({ success: true }) });

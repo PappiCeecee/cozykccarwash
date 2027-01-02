@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>News & Updates — Cozy K.C Car Wash</title>
+  <meta name="description" content="News and updates from Cozy K.C Car Wash: offers, opening hours, service updates and important notices.">
+  <meta name="theme-color" content="#F8FAFC">
+  <script>try{if(localStorage.getItem('ckc_theme')==='dark'){document.documentElement.dataset.theme='dark';document.querySelector('meta[name=theme-color]').content='#0A1626'}}catch(e){}</script>
+  <meta property="og:title" content="News & Updates — Cozy K.C Car Wash">
+  <meta property="og:description" content="News and updates from Cozy K.C Car Wash: offers, opening hours, service updates and important notices.">
+  <meta property="og:type" content="website">
+  <!-- TODO(owner): once the live domain is known, change this address to it (link previews need a full address) -->
+  <meta property="og:image" content="https://pappiceecee.github.io/cozykccarwash/assets/img/og-preview.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/logo/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/logo/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="assets/logo/apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="js/data.js"></script>
+  <script>if (!COZY.isOpen()) location.replace('book.html'); // before opening day only the booking page is available</script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div id="site-header"></div>
+
+  <main id="main">
+    <header class="container page-head">
+      <h1>News &amp; updates</h1>
+      <p class="lead">Offers, opening hours and notices from the team.</p>
+    </header>
+    <section class="section flush" aria-label="Announcements">
+      <div class="container">
+        <div class="chips" id="news-filter" role="group" aria-label="Filter announcements by category"></div>
+        <div class="grid news-grid" id="news-list" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+  <noscript><p style="padding:1rem;text-align:center">Please turn on JavaScript to see our services and book online.</p></noscript>
+  <script src="config.js"></script>
+  <script src="js/site.js"></script>
+  <script src="js/pages.js"></script>
+  <script src="js/fx.js"></script>
+</body>
+</html>

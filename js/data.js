@@ -44,17 +44,31 @@ const COZY = {
 
   // TODO(owner): sample prices and durations.
   services: [
-    { id: 'exterior', name: 'Exterior Wash', price: 80, minutes: 30, img: 'assets/img/exterior.svg', wedOff: 25,
+    { id: 'exterior', name: 'Exterior Wash', price: 80, minutes: 30, wedOff: 25,
       blurb: 'A careful hand wash and rinse, wheel and tyre clean, exterior glass and a streak-free dry.' },
-    { id: 'full', name: 'Full Wash', price: 150, minutes: 60, img: 'assets/img/full.svg', wedOff: 50,
+    { id: 'full', name: 'Full Wash', price: 150, minutes: 60, wedOff: 50,
       blurb: 'Our Exterior Wash plus an interior vacuum, dashboard and console wipe-down, and glass cleaned inside and out.' },
-    { id: 'interior', name: 'Interior Cleaning', price: 180, minutes: 90, img: 'assets/img/interior.svg', wedOff: 75,
+    { id: 'interior', name: 'Interior Cleaning', price: 180, minutes: 90, wedOff: 75,
       blurb: 'A thorough vacuum, seat and carpet spot clean, and a wipe-down of the dashboard, door panels and vents.' },
-    { id: 'detailing', name: 'Premium Detailing', price: 650, minutes: 180, img: 'assets/img/detailing.svg', wedOff: 150,
+    { id: 'detailing', name: 'Premium Detailing', price: 650, minutes: 180, wedOff: 150,
       blurb: 'A deep clean inside and out, paint decontamination, hand polish and wax for a long-lasting showroom finish.' },
-    { id: 'packages', name: 'Special Packages', price: 320, minutes: 120, img: 'assets/img/packages.svg', badge: 'Best value', wedOff: 125,
+    { id: 'packages', name: 'Special Packages', price: 320, minutes: 120, badge: 'Best value', wedOff: 125,
       blurb: 'Bundles that bring our services together at a better price, such as the Cozy Combo: Full Wash, Interior Cleaning and a hand wax.' },
   ],
+
+  // Gallery: real photos and clips from the car wash. Files live in assets/img and assets/video.
+  // TODO(owner): confirm the people and number plates in these are fine to show, or remove an entry.
+  gallery: {
+    photos: [
+      { src: 'assets/img/hero.jpg', w: 900, h: 675, alt: 'Blue sky over the car wash yard, with a tent, the wash mural and the covered bay', caption: 'The car wash on a sunny day' },
+      { src: 'assets/img/wash-doors.jpg', w: 1024, h: 576, alt: 'Two team members cleaning the open doors and interior of a silver SUV under the covered bay', caption: 'Inside and out, every door' },
+      { src: 'assets/img/wash-hood.jpg', w: 1024, h: 576, alt: 'Close-up of a silver SUV bonnet and windscreen under the covered bay', caption: 'A close, careful finish' },
+      { src: 'assets/img/wash-front.jpg', w: 1024, h: 576, alt: 'Front of a silver SUV with a team member beside an open door', caption: 'Ready for pick-up' },
+    ],
+    videos: [
+      { src: 'assets/video/tiguan-wash.mp4', poster: 'assets/video/tiguan-wash.jpg', w: 960, h: 540, title: 'A full clean, start to finish', note: 'Our team cleaning a customer\'s SUV, inside and out.' },
+    ],
+  },
 
   // Cozy Wednesday: special Wednesdays. On these dates each service is a flat amount cheaper (the service's
   // `wedOff`, taken off the price automatically when booking). TODO(owner): confirm the dates and which service gets which amount.

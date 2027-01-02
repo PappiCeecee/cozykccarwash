@@ -160,11 +160,12 @@ function toggleTheme(btn) {
 const THEME_BTN = () => `<button class="theme-toggle" type="button" aria-label="${isDark() ? 'Switch to day mode' : 'Switch to night mode'}"><svg class="ic tt" viewBox="0 0 24 24" aria-hidden="true"><mask id="tt-m" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#fff"/><circle class="tt-cut" cx="17" cy="8" r="6.5" fill="#000"/></mask><g mask="url(#tt-m)"><circle class="tt-body" cx="12" cy="12" r="5" fill="currentColor" stroke="none"/></g><path class="tt-rays" d="M12 1.5v2M12 20.5v2M1.5 12h2M20.5 12h2M4.6 4.6 6 6M18 18l1.4 1.4M4.6 19.4 6 18M18 6l1.4-1.4"/></svg></button>`;
 
 // ---------- header + footer ----------
-const NAV = [['Home', 'index.html#home'], ['Our Services', 'index.html#services'], ['About Us', 'index.html#about'], ['Cozy Deals', 'index.html#deals'], ['News & Updates', 'index.html#news'], ['Contact', 'index.html#contact']];
+const NAV = [['Home', 'index.html'], ['Services', 'services.html'], ['Cozy Wednesday', 'cozy-wednesday.html'], ['Gallery', 'gallery.html'], ['Cozy Deals', 'deals.html'], ['About', 'about.html'], ['Contact', 'contact.html']];
+const PAGE = location.pathname.split('/').pop() || 'index.html'; // the page being read, for the menu highlight
 
 function headerHTML() {
   const open = COZY.isOpen();
-  const brand = `<a class="brand" href="${open ? 'index.html#home' : 'book.html'}" aria-label="${esc(COZY.name)}${open ? ' — home' : ''}"><img src="assets/logo/logo-136.webp" srcset="assets/logo/logo-136.webp 136w, assets/logo/logo-272.webp 272w, assets/logo/logo-408.webp 408w" sizes="(min-width: 1040px) 136px, 110px" width="136" height="64" alt=""></a>`;
+  const brand = `<a class="brand" href="${open ? 'index.html' : 'book.html'}" aria-label="${esc(COZY.name)}${open ? ' — home' : ''}"><img src="assets/logo/logo-136.webp" srcset="assets/logo/logo-136.webp 136w, assets/logo/logo-272.webp 272w, assets/logo/logo-408.webp 408w" sizes="(min-width: 1040px) 136px, 110px" width="136" height="64" alt=""></a>`;
   if (!open) return `<header class="site-header"><div class="container bar">${brand}${THEME_BTN()}</div></header>`; // before opening day: booking only
   return `<header class="site-header"><div class="container bar">${brand}
     <a class="btn btn-primary btn-sm book-cta" href="book.html">Book now</a>
@@ -172,7 +173,7 @@ function headerHTML() {
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav" aria-label="Open menu"><span></span></button>
     <nav class="nav" id="nav" aria-label="Main">
       <div class="nav-main">
-        <div class="nav-links">${NAV.map(([t, h], i) => `<a class="link" style="--i:${i}" href="${h}">${esc(t)}</a>`).join('')}</div>
+        <div class="nav-links">${NAV.map(([t, h], i) => `<a class="link" style="--i:${i}" href="${h}"${h === PAGE ? ' aria-current="page"' : ''}>${esc(t)}</a>`).join('')}</div>
         <form class="search" role="search">
           <button class="s-btn" type="button" aria-label="Search the site" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
           <input type="search" aria-label="Search services and news" placeholder="Search services, news…" autocomplete="off" enterkeyhint="search">
@@ -188,9 +189,9 @@ function footerHTML() {
   const links = a => a.map(([h, t, ext]) => `<li><a href="${esc(h)}"${ext ? ' target="_blank" rel="noopener"' : ''}>${esc(t)}</a></li>`).join('');
   const social = Object.entries(COZY.social).filter(([, u]) => u).map(([n, u]) => [u, n, 1]); // only profiles that really exist
   const cols = [
-    ['Services', COZY.services.map(v => [`book.html?service=${v.id}`, v.name])],
-    ['Cozy', [['index.html#wednesday', 'Cozy Wednesday'], ['index.html#deals', 'Cozy Deals'], ['index.html#news', 'News & Updates'], ['index.html#about', 'Opening hours']]],
-    ['Company', [['index.html#about', 'About us'], ['index.html#contact', 'Contact us'], ['book.html', 'Book a wash'], ['legal.html#privacy', 'Privacy']]],
+    ['Services', COZY.services.map(v => [`services.html#svc-${v.id}`, v.name])],
+    ['Cozy', [['cozy-wednesday.html', 'Cozy Wednesday'], ['deals.html', 'Cozy Deals'], ['gallery.html', 'Gallery'], ['news.html', 'News & Updates']]],
+    ['Company', [['about.html', 'About us'], ['about.html#hours', 'Opening hours'], ['contact.html', 'Contact us'], ['book.html', 'Book a wash']]],
     ['Connect', [[`tel:${tel}`, c.phone], [`mailto:${c.email}`, 'Email us'], ...social]]];
   const strip = ['Hand-washed finish', 'Online booking requests', 'Clear pricing', 'Cozy Wednesday savings', 'Cozy Deals', 'Friendly service'];
   return `<footer class="site-footer"><div class="f-shell" data-lit>
@@ -281,12 +282,3 @@ document.addEventListener('submit', async e => {
 addEventListener('unhandledrejection', e => { console.error(e.reason); toast('Something went wrong. Please try again.'); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { const n = $('#nav.open'); if (n) { n.classList.remove('open'); $('.nav-toggle').setAttribute('aria-expanded', 'false'); $('.nav-toggle').focus(); } } });
 document.addEventListener('scroll', () => $('.site-header')?.classList.toggle('scrolled', scrollY > 4), { passive: true });
-
-// highlight the nav link of the section being read (home page only)
-if ($('#home')) {
-  const io = new IntersectionObserver(es => es.forEach(en => {
-    if (!en.isIntersecting) return;
-    $$('.nav a.link').forEach(a => a.toggleAttribute('aria-current', a.hash === '#' + en.target.id));
-  }), { rootMargin: '-40% 0px -55% 0px' });
-  $$('main section[id]').forEach(s => io.observe(s));
-}

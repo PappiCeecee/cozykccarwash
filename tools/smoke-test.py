@@ -29,7 +29,7 @@ CONTRAST = """() => {
   const bg = el => { const c = num(getComputedStyle(el).backgroundColor); if (c.length === 3 || c[3] === 1) return c.slice(0, 3);
     if (c[3] === 0) return el.parentElement ? bg(el.parentElement) : [255, 255, 255]; const u = bg(el.parentElement); return [0, 1, 2].map(i => c[i] * c[3] + u[i] * (1 - c[3])); };
   const ratio = el => { const a = lum(num(getComputedStyle(el).color).slice(0, 3)), b = lum(bg(el)); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); };
-  const out = {}; for (const s of ['.hero h1', '.hero .lead', '.hero a.btn-primary', '.hero a.btn-wed', '.service .price', '.wed-card p', '.deals p', '.cta-band h2', '.site-footer a', '.site-footer .f-note', '.news .cat', '.qb label', '.nav a.link', '.chip'])
+  const out = {}; for (const s of ['.hero h1', '.hero .lead', '.hero a.btn-primary', '.hero a.btn-wed', '.page-head h1', '.page-head .lead', '.svc-top b', '.svc-top small', '.svc-mini span', '.wed-card p', '.wed-tile b', '.deals p', '.member-card dd', '.gal figcaption', '.hours td', '.why-item span', '.contact-list a', '.cta-band h2', '.site-footer a', '.site-footer .f-note', '.news .cat', '.qb label', '.nav a.link', '.chip'])
     { const e = document.querySelector(s); if (e) out[s] = +ratio(e).toFixed(2); } return out; }"""
 
 with sync_playwright() as p:
@@ -50,19 +50,50 @@ with sync_playwright() as p:
     pg.evaluate("() => document.querySelector('.hero-photo').decode().catch(() => {})")
     ph = pg.evaluate("() => { const i = document.querySelector('.hero-photo'), r = i.getBoundingClientRect(); return { w: i.naturalWidth, ratio: +(r.width / r.height).toFixed(2), lazy: i.loading === 'lazy', alt: i.alt } }")
     check('hero picture loads, 4:3, not lazy, has alt text', ph['w'] > 0 and abs(ph['ratio'] - 4 / 3) < .05 and not ph['lazy'] and ph['alt'], ph)
-    check('hero has Book and Cozy Wednesday buttons', pg.locator('.hero a.btn-primary').get_attribute('href') == 'book.html' and pg.locator('.hero a.btn-wed').get_attribute('href') == '#wednesday')
-    check('nav has the six links', [a.strip() for a in pg.locator('.nav a.link').all_inner_texts()] == ['Home', 'Our Services', 'About Us', 'Cozy Deals', 'News & Updates', 'Contact'])
+    check('hero has Book and Cozy Wednesday buttons', pg.locator('.hero a.btn-primary').get_attribute('href') == 'book.html' and pg.locator('.hero a.btn-wed').get_attribute('href') == 'cozy-wednesday.html')
+    check('nav has the seven page links, Home marked', [a.strip() for a in pg.locator('.nav a.link').all_inner_texts()] == ['Home', 'Services', 'Cozy Wednesday', 'Gallery', 'Cozy Deals', 'About', 'Contact'] and pg.locator('.nav a.link[aria-current=page]').inner_text().strip() == 'Home')
     check('no login / register anywhere', pg.locator('.nav-auth, [data-auth]').count() == 0 and 'Log in' not in pg.locator('body').inner_text())
-    check('5 services rendered with Book now', pg.locator('.service').count() == 5 and pg.locator('.service a.btn').count() == 5)
-    check('Cozy Wednesday: first date is 6 Jan 2027, 5 saving tiles', '6 Jan 2027' in pg.locator('#wed-dates').inner_text() or '6 January 2027' in pg.locator('#wed-dates').inner_text())
-    check('saving tiles show R25 R50 R75 R125 R150', sorted(pg.locator('.wed-tile .off').all_text_contents()) == sorted(f'R{n} off' for n in (25, 50, 75, 125, 150)))
+    check('home shows the 5 services as links, the next Cozy Wednesday, and 3 gallery photos', pg.locator('.svc-mini a').count() == 5 and '06 Jan 2027' in pg.locator('.hero-next').inner_text() and pg.locator('#gallery-teaser img').count() == 3)
+    check('no pictures of cars: only the logo and photos are images', pg.evaluate("() => [...document.images].every(i => !/\\.svg/.test(i.src) && !/service|exterior|detailing/.test(i.src))"))
     check('Calendly stays hidden until a link is set', pg.locator('iframe[src*="calendly"]').count() == 0)
     g = pg.evaluate("() => [...document.querySelectorAll('body *')].filter(e => getComputedStyle(e).backgroundImage.includes('gradient')).map(e => e.className)")
-    check('no gradients except the hero glow', g == ['hero-glow'], g)
+    check('gradients only in the hero glow and the footer glow, grid and light', set(g) <= {'hero-glow', 'f-glow', 'f-lines', 'f-lit'}, g)
     check('footer credit is exactly the ROASOD-websites link', pg.evaluate("() => { const a = document.querySelector('.site-footer a[href=\"https://roasod.vercel.app/websites/\"]'); return !!a && a.parentElement.tagName === 'P' && a.textContent.trim() === '© ' + new Date().getFullYear() + ' ROASOD-websites.' }"))
     bad = {k: v for k, v in pg.evaluate(CONTRAST).items() if v < (3 if k == '.hero h1' else 4.5)}
     check('light: text contrast meets WCAG AA', not bad, bad)
     shot(pg, 'home-desktop-light')
+
+    # ---- the other pages: content, no car illustrations, contrast in both themes ----
+    pg = page_for('services.html'); pg.wait_for_timeout(600)
+    check('services: 5 price cards with Book now, no pictures', pg.locator('.service').count() == 5 and pg.locator('.service a.btn').count() == 5 and pg.locator('.service img').count() == 0 and pg.locator('.svc-top b').first.inner_text() == 'R80')
+    check('services: Best value badge sits inside its card, clear of the price panel', pg.evaluate("() => { const b = document.querySelector('.badge').getBoundingClientRect(), t = document.querySelector('#svc-packages .svc-top').getBoundingClientRect(), c = document.querySelector('#svc-packages').getBoundingClientRect(); return b.top >= t.bottom - 1 && b.left >= c.left && b.right <= c.right }"))
+    pg = page_for('cozy-wednesday.html'); pg.wait_for_timeout(600)
+    check('Cozy Wednesday: first date 6 Jan 2027, savings R25 R50 R75 R125 R150', '6 January 2027' in pg.locator('#wed-dates').inner_text() and sorted(pg.locator('.wed-tile .off').all_text_contents()) == sorted(f'R{n} off' for n in (25, 50, 75, 125, 150)))
+    pg = page_for('gallery.html'); pg.wait_for_timeout(600)
+    pg.evaluate("() => document.querySelectorAll('img[loading=lazy]').forEach(i => i.loading = 'eager')"); pg.wait_for_timeout(900)
+    check('gallery: every photo loads', pg.evaluate("() => [...document.querySelectorAll('#gallery-grid img')].every(i => i.complete && i.naturalWidth > 0)") and pg.locator('#gallery-grid img').count() == 4)
+    check('gallery: the clip does not download until asked (preload none) and has a poster', pg.locator('video').get_attribute('preload') == 'none' and pg.locator('video').get_attribute('poster').endswith('.jpg'))
+    pg.locator('video').evaluate("v => v.play()"); pg.wait_for_timeout(1500)
+    st = pg.locator('video').evaluate("v => ({ t: v.currentTime, rs: v.readyState, err: !!v.error, muted: v.muted })")
+    check('gallery: the clip plays (silent)', st['t'] > 0.3 and not st['err'] and st['muted'], st)
+    check('gallery: the video frame is a 16:9 box, not stretched', pg.evaluate("() => { const r = document.querySelector('video').getBoundingClientRect(); return Math.abs(r.width / r.height - 16 / 9) < .05 }"))
+    shot(pg, 'gallery-desktop')
+    pg = page_for('deals.html'); pg.wait_for_timeout(600)
+    check('deals: price, 3 benefits, request button', 'R250' in pg.locator('#deals-price').inner_text() and pg.locator('#deals-benefits li').count() == 3 and pg.locator('[data-open=deals]').count() == 1)
+    pg = page_for('about.html'); pg.wait_for_timeout(600)
+    check('about: opening hours table and four reasons', pg.locator('#hours tr').count() == 3 and pg.locator('.why-item').count() == 4)
+    pg = page_for('news.html'); pg.wait_for_timeout(600)
+    check('news: articles with filter chips', pg.locator('#news-list article').count() >= 3 and pg.locator('#news-filter button').count() >= 3)
+    pg = page_for('contact.html'); pg.wait_for_timeout(600)
+    check('contact: details and the message form', pg.locator('#contact-list li').count() == 3 and pg.locator('form[data-form=contact]').count() == 1)
+    for path in ('services.html', 'cozy-wednesday.html', 'gallery.html', 'deals.html', 'about.html', 'news.html', 'contact.html'):
+        pg = page_for(path); pg.wait_for_timeout(600)
+        bad = {k: v for k, v in pg.evaluate(CONTRAST).items() if v < 4.5}
+        check(f'light: text contrast meets WCAG AA on {path}', not bad, bad)
+    for w in (1100, 1180, 1280):
+        pg = page_for('about.html', w=w)
+        row = pg.evaluate("() => { const t = [...document.querySelectorAll('.nav a.link')].map(a => Math.round(a.getBoundingClientRect().top)); const h = document.querySelector('.site-header').getBoundingClientRect().height; return { one: new Set(t).size === 1, h } }")
+        check(f'menu stays on one line in a {row["h"]:.0f}px header at {w}px', row['one'] and row['h'] <= 82, row)
 
     # ---- day / night ----
     pg.locator('.theme-toggle').click(); pg.wait_for_timeout(900)
@@ -73,6 +104,10 @@ with sync_playwright() as p:
     bad = {k: v for k, v in pg.evaluate(CONTRAST).items() if v < (3 if k == '.hero h1' else 4.5)}
     check('night: text contrast meets WCAG AA', not bad, bad)
     shot(pg, 'home-desktop-dark')
+    for path in ('services.html', 'cozy-wednesday.html', 'gallery.html', 'deals.html', 'about.html', 'news.html', 'contact.html'):
+        pg = page_for(path); pg.wait_for_timeout(600)
+        bad = {k: v for k, v in pg.evaluate(CONTRAST).items() if v < 4.5}
+        check(f'night: text contrast meets WCAG AA on {path}', not bad, bad)
     for path in ('book.html', 'legal.html'):
         pg2 = page_for(path)
         check(f'night mode is remembered on {path} before first paint', pg2.evaluate("() => document.documentElement.dataset.theme") == 'dark' and pg2.locator('.theme-toggle').get_attribute('aria-label') == 'Switch to day mode')
@@ -81,8 +116,8 @@ with sync_playwright() as p:
     ctx.clear_cookies(); pg.evaluate("() => localStorage.clear()")
 
     # ---- phones: no sideways scroll, the bottom bar, finger-sized targets ----
-    for path in ['index.html', 'book.html?service=full', 'legal.html']:
-        for w in (320, 360, 390, 430, 768, 1280):
+    for path in ['index.html', 'book.html?service=full', 'legal.html', 'services.html', 'cozy-wednesday.html', 'gallery.html', 'deals.html', 'about.html', 'news.html', 'contact.html', 'verify.html']:
+        for w in ((320, 360, 390, 430, 768, 1280) if path == 'index.html' else (320, 390, 768, 1280)):
             pg = page_for(path, w=w)
             check(f'no horizontal scroll {path} @{w}px', pg.evaluate("() => document.documentElement.scrollWidth - innerWidth") <= 0)
     for dark in (False, True):
@@ -102,10 +137,10 @@ with sync_playwright() as p:
     pg = page_for('index.html', w=390)
     check('mobile menu hidden, then opens with all links', pg.locator('#nav').is_hidden())
     pg.get_by_role('button', name='Open menu').click()
-    check('mobile menu shows the links', pg.locator('#nav').is_visible() and pg.locator('#nav a.link:visible').count() == 6)
-    pg.locator('#nav a.link', has_text='Our Services').click(); pg.wait_for_timeout(900)
-    check('mobile menu closes after choosing a link', pg.locator('#nav').is_hidden())
-    pg = page_for('index.html', w=390, h=844)
+    check('mobile menu shows the links', pg.locator('#nav').is_visible() and pg.locator('#nav a.link:visible').count() == 7)
+    pg.locator('#nav a.link', has_text='Gallery').click(); pg.wait_for_timeout(900)
+    check('choosing a menu link opens that page with the menu closed', pg.url.endswith('gallery.html') and pg.locator('#nav').is_hidden())
+    pg = page_for('contact.html', w=390, h=844)
     pg.locator('input#c-email').focus(); pg.wait_for_timeout(200)
     check('phone bar steps aside while typing', pg.evaluate("() => getComputedStyle(document.querySelector('.m-bar')).display") == 'none' or pg.evaluate("() => document.querySelector('.m-bar').getBoundingClientRect().top >= innerHeight"))
     check('email field brings up the email keyboard', pg.locator('#c-email').get_attribute('inputmode') == 'email' and pg.locator('#c-email').get_attribute('autocapitalize') == 'off')
@@ -132,19 +167,21 @@ with sync_playwright() as p:
     box = pg.locator('.hero a.btn-primary').bounding_box()
     pg.mouse.move(box['x'] + box['width'] - 6, box['y'] + box['height'] - 4); pg.wait_for_timeout(120)
     check('magnetic button leans toward the pointer', float(pg.evaluate("() => parseFloat(document.querySelector('.hero a.btn-primary').style.getPropertyValue('--mx'))")) > 3)
-    pg = page_for('index.html'); pg.wait_for_timeout(300)
+    pg = page_for('contact.html'); pg.wait_for_timeout(300)
     pg.locator('form[data-form=contact] button[type=submit]').click()
     check('empty contact form shakes and focuses the first bad field', pg.evaluate("() => document.activeElement.id === 'c-name'") and pg.locator('form[data-form=contact] .err:visible').count() >= 3)
     pg = page_for('index.html'); pg.locator('.s-btn').click(); pg.wait_for_timeout(700); pg.keyboard.type('full'); pg.wait_for_timeout(150)
     check('search finds Full Wash', 'Full Wash' in pg.locator('.results').inner_text())
-    pg = page_for('index.html'); pg.locator('[data-open=deals]').first.click(); pg.wait_for_timeout(300)
+    pg = page_for('deals.html'); pg.locator('[data-open=deals]').first.click(); pg.wait_for_timeout(300)
     check('Cozy Deals opens a request dialog (no sign-up)', pg.locator('dialog[open]').count() == 1 and pg.locator('dialog[open] input[type=password]').count() == 0)
     pg.keyboard.press('Escape')
     check('Escape closes the dialog', pg.locator('dialog[open]').count() == 0)
 
     # ---- reduced motion ----
     rm = new_ctx(b, viewport={'width': 1280, 'height': 900}, reduced_motion='reduce'); rp = rm.new_page(); rp.goto(BASE + 'index.html'); rp.wait_for_timeout(800)
-    check('reduced motion: headline is plain text, numbers visible', rp.locator('h1 .ch').count() == 0 and rp.locator('.wed-tile .off').first.evaluate("e => getComputedStyle(e).opacity") == '1')
+    plain = rp.locator('h1 .ch').count() == 0
+    rp.goto(BASE + 'cozy-wednesday.html'); rp.wait_for_timeout(600)
+    check('reduced motion: headline is plain text, numbers visible', plain and rp.locator('.wed-tile .off').first.evaluate("e => getComputedStyle(e).opacity") == '1')
     rp.locator('.theme-toggle').click(); rp.wait_for_timeout(300)
     check('reduced motion: theme still switches', rp.evaluate("() => document.documentElement.dataset.theme") == 'dark')
     rm.close()
@@ -154,6 +191,8 @@ with sync_playwright() as p:
     gctx.route('**/js/data.js', lambda r: r.fulfill(body=r.fetch().text().replace('opensOn: null', "opensOn: '2099-01-01'"), content_type='text/javascript'))
     gp = gctx.new_page(); gp.goto(BASE + 'index.html'); gp.wait_for_url('**/book.html'); gp.wait_for_timeout(400)
     check('closed: home redirects to booking', gp.url.endswith('book.html'))
+    gp.goto(BASE + 'services.html'); gp.wait_for_url('**/book.html'); gp.goto(BASE + 'gallery.html'); gp.wait_for_url('**/book.html')
+    check('closed: the other pages redirect to booking too', gp.url.endswith('book.html'))
     check('closed: header is brand + theme toggle only', gp.locator('.nav, .book-cta, .search').count() == 0 and gp.locator('.theme-toggle').count() == 1)
     check('closed: first offered day is the opening day', gp.evaluate("() => COZY.bookingDays()[0]") == '2099-01-01')
     gp.goto(BASE + 'legal.html'); gp.wait_for_timeout(300)

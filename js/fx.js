@@ -11,11 +11,13 @@
   const INDEX = () => [
     ['Book a wash', 'Service, vehicle, date and time', 'book.html'],
     ...COZY.services.map(s => [s.name, `from ${money(s.price)}`, `book.html?service=${s.id}`]),
-    ['Cozy Wednesday specials', 'Discount days', 'index.html#wednesday'],
-    ['Cozy Deals membership', `${money(COZY.deals.price)} once-off`, 'index.html#deals'],
-    ['Opening hours', 'About us', 'index.html#about'],
-    ['Contact us', 'Call, email or message', 'index.html#contact'],
-    ...COZY.announcements.filter(a => a.date <= today).map(a => [a.headline, 'News', 'index.html#news']),
+    ['Our services', 'Prices and what is included', 'services.html'],
+    ['Cozy Wednesday specials', 'Discount days', 'cozy-wednesday.html'],
+    ['Gallery', 'Photos and clips', 'gallery.html'],
+    ['Cozy Deals membership', `${money(COZY.deals.price)} once-off`, 'deals.html'],
+    ['Opening hours', 'About us', 'about.html#hours'],
+    ['Contact us', 'Call, email or message', 'contact.html'],
+    ...COZY.announcements.filter(a => a.date <= today).map(a => [a.headline, 'News', `news.html#n-${a.id}`]),
   ];
   const find = q => { const w = q.toLowerCase().split(/\s+/).filter(Boolean); return INDEX().filter(([t, s]) => w.every(x => (t + ' ' + s).toLowerCase().includes(x))).slice(0, 6); };
   const shut = box => { box.classList.remove('open'); $('.s-btn', box).setAttribute('aria-expanded', 'false'); $('.results', box).hidden = true; };

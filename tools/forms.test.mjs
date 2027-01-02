@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test, { after } from 'node:test';
 import fs from 'node:fs';
 import path from 'node:path';
-import { closeAll, ROOT, NOW, OK, REJECT, read, load, wait, until, type, body, $, $$ } from './harness.mjs';
+import { closeAll, PAGES, ROOT, NOW, OK, REJECT, read, load, wait, until, type, body, $, $$ } from './harness.mjs';
 
 const fillContact = (w, v = {}) => {
   type(w, $(w, '#c-name'), v.name ?? 'Jane Doe'); type(w, $(w, '#c-email'), v.email ?? 'jane@example.com'); type(w, $(w, '#c-message'), v.message ?? 'Do you wash bakkies?');
@@ -26,7 +26,7 @@ test('no Supabase, /api route or admin page is left anywhere in the repo', () =>
 
 test('the ROASOD-websites credit is exactly as specified, on every page, with the year filled in by script', async () => {
   assert.ok(read('js/site.js').includes('<p><a href="https://roasod.vercel.app/websites/">&copy; <span id="copyright-year">2026</span> ROASOD-websites.</a></p>'));
-  for (const f of ['index.html', 'book.html', 'legal.html']) {
+  for (const f of PAGES) {
     const { w } = await load(f);
     const a = $(w, '.f-bottom p a');
     assert.equal(a.href, 'https://roasod.vercel.app/websites/', f);
@@ -37,7 +37,7 @@ test('the ROASOD-websites credit is exactly as specified, on every page, with th
 });
 
 test('the theme script sits in <head> before the stylesheet on every page (no flash)', () => {
-  for (const f of ['index.html', 'book.html', 'legal.html']) {
+  for (const f of PAGES) {
     const s = read(f);
     assert.ok(s.indexOf("localStorage.getItem('ckc_theme')") > 0 && s.indexOf("localStorage.getItem('ckc_theme')") < s.indexOf('<link rel="stylesheet" href="css/styles.css">'), f);
     assert.ok(s.indexOf('<script src="config.js">') < s.indexOf('<script src="js/site.js">') || !s.includes('config.js'), f);
@@ -69,7 +69,7 @@ test('booking days: the next 15 open days from tomorrow, closed dates and closed
 
 // ---------- contact form ----------
 test('message form: every validation message, and nothing is sent', async () => {
-  const { w, calls } = await load('index.html');
+  const { w, calls } = await load('contact.html');
   const f = $(w, '[data-form=contact]');
   f.requestSubmit(); await wait(20);
   assert.equal($(w, '#c-name-e').textContent, 'Please enter your full name.');
@@ -86,7 +86,7 @@ test('message form: every validation message, and nothing is sent', async () => 
 });
 
 test('message form: sends the exact JSON to Web3Forms and shows the same reference', async () => {
-  const { w, calls } = await load('index.html');
+  const { w, calls } = await load('contact.html');
   fillContact(w);
   $(w, '[data-form=contact]').requestSubmit();
   await until(() => $(w, '.form-done'), 'success screen');
@@ -104,7 +104,7 @@ test('message form: sends the exact JSON to Web3Forms and shows the same referen
 });
 
 test('message form: a visitor-typed name is shown as text, never as markup', async () => {
-  const { w } = await load('index.html');
+  const { w } = await load('contact.html');
   fillContact(w, { name: '<img src=x onerror=alert(1)> Bob' });
   $(w, '[data-form=contact]').requestSubmit();
   await until(() => $(w, '.form-done'));
@@ -113,7 +113,7 @@ test('message form: a visitor-typed name is shown as text, never as markup', asy
 });
 
 test('honeypot: a filled hidden "website" field looks like success but sends nothing', async () => {
-  const { w, calls } = await load('index.html');
+  const { w, calls } = await load('contact.html');
   fillContact(w); type(w, $(w, '[name=website]'), 'http://spam.example');
   $(w, '[data-form=contact]').requestSubmit();
   await until(() => $(w, '.form-done'));
@@ -122,7 +122,7 @@ test('honeypot: a filled hidden "website" field looks like success but sends not
 });
 
 test('key not set: friendly "being set up" message with the phone number, nothing sent', async () => {
-  const { w, calls } = await load('index.html', { key: '' });
+  const { w, calls } = await load('contact.html', { key: '' });
   fillContact(w);
   $(w, '[data-form=contact]').requestSubmit();
   await until(() => !$(w, '.form-err').hidden);
@@ -133,7 +133,7 @@ test('key not set: friendly "being set up" message with the phone number, nothin
 
 for (const [label, impl] of [['network failure', () => Promise.reject(new TypeError('Failed to fetch'))], ['Web3Forms rejection', REJECT]]) {
   test(`${label}: friendly message with the phone number, the form stays filled, the button works again`, async () => {
-    const { w, calls } = await load('index.html', { fetchImpl: impl });
+    const { w, calls } = await load('contact.html', { fetchImpl: impl });
     fillContact(w);
     const btn = $(w, '[data-form=contact] [type=submit]');
     $(w, '[data-form=contact]').requestSubmit();
@@ -150,7 +150,7 @@ for (const [label, impl] of [['network failure', () => Promise.reject(new TypeEr
 
 test('a request that never answers is given up after the timeout', async () => {
   const hang = (u, o) => new Promise((_, rej) => o.signal.addEventListener('abort', () => rej(new Error('aborted'))));
-  const { w } = await load('index.html', { fetchImpl: hang });
+  const { w } = await load('contact.html', { fetchImpl: hang });
   w.CKC_FORM.timeout = 40; fillContact(w);
   $(w, '[data-form=contact]').requestSubmit();
   await until(() => !$(w, '.form-err').hidden, 'timeout message');
@@ -159,7 +159,7 @@ test('a request that never answers is given up after the timeout', async () => {
 
 // ---------- Cozy Deals request ----------
 test('Cozy Deals request opens from the page, validates the phone and emails the business', async () => {
-  const { w, calls } = await load('index.html');
+  const { w, calls } = await load('deals.html');
   $(w, '[data-open=deals]').click();
   assert.ok($(w, '#dlg-deals').hasAttribute('open'));
   const f = $(w, '[data-form=deals]');
@@ -303,7 +303,7 @@ test('dark mode: toggles, relabels, saves, updates theme-color, and is restored 
   btn.click();
   assert.equal(w.document.documentElement.dataset.theme, 'light'); assert.equal(w.localStorage.getItem('ckc_theme'), 'light'); assert.equal(meta.content, '#F8FAFC');
   // next visit
-  for (const f of ['index.html', 'book.html', 'legal.html']) {
+  for (const f of PAGES) {
     const again = await load(f, { setup: x => x.localStorage.setItem('ckc_theme', 'dark') });
     assert.equal(again.w.document.documentElement.dataset.theme, 'dark', f);
     assert.equal($(again.w, '.theme-toggle').getAttribute('aria-label'), 'Switch to day mode', f);
@@ -312,14 +312,91 @@ test('dark mode: toggles, relabels, saves, updates theme-color, and is restored 
 });
 
 test('dark mode still works when the browser blocks storage', async () => {
-  const { w, errors } = await load('index.html', { setup: x => Object.defineProperty(x, 'localStorage', { get() { throw new Error('blocked'); } }) });
+  const { w, errors } = await load('about.html', { setup: x => Object.defineProperty(x, 'localStorage', { get() { throw new Error('blocked'); } }) });
   $(w, '.theme-toggle').click();
   assert.equal(w.document.documentElement.dataset.theme, 'dark');
   assert.deepEqual(errors, []);
 });
 
 test('pages load without script errors', async () => {
-  for (const f of ['index.html', 'book.html', 'legal.html']) assert.deepEqual((await load(f)).errors, [], f);
+  for (const f of PAGES) assert.deepEqual((await load(f)).errors, [], f);
+});
+
+// ---------- the multi-page site ----------
+test('every menu, footer and search link leads to a real page and a real anchor, and the current page is marked', async () => {
+  const seen = new Map();
+  for (const f of PAGES.filter(x => x !== 'verify.html' && x !== 'book.html' && x !== 'legal.html')) {
+    const { w } = await load(f);
+    const links = [...$$(w, '.nav a.link, .f-cols a, .f-bottom a, .brand, .hero a, .cta-band a, .svc-mini a')].map(a => a.getAttribute('href'));
+    for (const h of links) if (!/^(https?:|tel:|mailto:)/.test(h)) seen.set(h, f);
+    const here = $$(w, '.nav a.link[aria-current]').map(a => a.getAttribute('href'));
+    assert.deepEqual(here, f === 'news.html' ? [] : [f], `${f} marks itself in the menu (News is reached from the footer)`);
+  }
+  for (const [h] of seen) {
+    const [file, hash] = h.split('#'), page = file.split('?')[0];
+    assert.ok(fs.existsSync(path.join(ROOT, page)), `${h} has a page`);
+    if (hash) assert.ok((await load(page)).w.document.getElementById(hash), `${h} has its anchor`);
+  }
+  assert.ok(!PAGES.some(f => /index\.html#/.test(read(f))) && !/index\.html#/.test(read('js/site.js') + read('js/fx.js') + read('js/booking.js')), 'no links into the old single page');
+});
+
+test('search finds pages and news, and every result opens a real page and anchor', async () => {
+  const { w } = await load('about.html');
+  const q = $(w, '.search input');
+  for (const term of ['gallery', 'wednesday', 'deals', 'hours', 'contact', 'introducing', 'exterior']) {
+    q.value = term; q.dispatchEvent(new w.Event('input', { bubbles: true }));
+    const hrefs = $$(w, '.search .results a').map(a => a.getAttribute('href'));
+    assert.ok(hrefs.length, term);
+    for (const h of hrefs) {
+      const [file, hash] = h.split('#'), page = file.split('?')[0];
+      assert.ok(fs.existsSync(path.join(ROOT, page)), h);
+      if (hash) assert.ok((await load(page)).w.document.getElementById(hash), h);
+    }
+  }
+});
+
+test('no pictures of cars are drawn on the site: no illustrations, no service or hero art files', async () => {
+  const img = fs.readdirSync(path.join(ROOT, 'assets/img'));
+  assert.deepEqual(img.filter(f => /\.svg$/.test(f)), []);
+  assert.ok(!/img:\s*'assets/.test(read('js/data.js')));
+  const { w } = await load('services.html');
+  assert.equal($$(w, '.service img').length, 0);
+  assert.equal($$(w, '.service').length, 5);
+  const home = await load('index.html');
+  assert.match($(home.w, '.hero-photo').getAttribute('src'), /hero\.jpg$/);
+});
+
+test('gallery: every picture and clip exists, has a description, and clips are silent and load only on request', async () => {
+  const { w } = await load('gallery.html');
+  const { photos, videos } = w.eval('COZY.gallery');
+  assert.equal($$(w, '#gallery-grid figure').length, photos.length);
+  for (const p of photos) { assert.ok(fs.existsSync(path.join(ROOT, p.src)), p.src); assert.ok(p.alt.length > 15 && p.caption, p.src); }
+  const vids = $$(w, '#gallery-videos video');
+  assert.equal(vids.length, videos.length);
+  for (const [i, v] of videos.entries()) {
+    assert.ok(fs.existsSync(path.join(ROOT, v.src)) && fs.existsSync(path.join(ROOT, v.poster)));
+    assert.ok(vids[i].hasAttribute('muted') && vids[i].hasAttribute('controls') && vids[i].getAttribute('preload') === 'none' && vids[i].hasAttribute('playsinline'));
+    assert.ok(fs.statSync(path.join(ROOT, v.src)).size < 8e6, 'clip is small enough for a phone');
+    assert.ok(!fs.readFileSync(path.join(ROOT, v.src)).includes('soun'), 'the clip has no sound track (the original recording had voices)');
+  }
+  assert.equal($$((await load('index.html')).w, '#gallery-teaser figure').length, 3);
+});
+
+test('before opening day every page except booking, terms and verification sends visitors to the booking page', () => {
+  for (const f of PAGES) {
+    const gated = read(f).includes("if (!COZY.isOpen()) location.replace('book.html')");
+    assert.equal(gated, !['book.html', 'legal.html', 'verify.html'].includes(f), f);
+  }
+});
+
+test('news: each article has an anchor, the filter works, and Cozy Deals dates show on its page', async () => {
+  const { w } = await load('news.html');
+  const arts = $$(w, '#news-list article');
+  assert.ok(arts.length >= 3 && arts.every(a => /^n-\d+$/.test(a.id)));
+  $(w, '[data-cat="Operating Hours"]').click();
+  assert.ok($$(w, '#news-list article').length < arts.length);
+  const d = await load('deals.html');
+  assert.match($(d.w, '#member-card').textContent, /Trial ends/);
 });
 
 after(closeAll);

@@ -110,7 +110,7 @@
     summary.innerHTML = `<h2>Your request</h2><dl>${rows([
       ['Service', s ? esc(s.name) : '—'], ['Vehicle', s ? esc(v.label) : '—'], ['Day', dd() ? fmtDate(S.date, false) : '—'],
       ['Time', s && S.time ? esc(S.time) : '—'], ...(s ? saving(s, dd()) : [])])}<div class="total"><dt>Estimated price</dt><dd>${s ? money(priceOf(s, v, dd())) : '—'}</dd></div></dl>
-      ${COZY.isOpen() ? '<p class="nudge">Thinking ahead? <a href="index.html#deals">Cozy Deals</a> members get a three-month free-wash trial.</p>' : ''}`;
+      ${COZY.isOpen() ? '<p class="nudge">Thinking ahead? <a href="deals.html">Cozy Deals</a> members get a three-month free-wash trial.</p>' : ''}`;
     const t = $('.total dd', summary); // the price pops when it changes
     if (t && t.textContent !== renderSummary.last) { if (renderSummary.last) window.popIn?.(t); renderSummary.last = t.textContent; }
   }

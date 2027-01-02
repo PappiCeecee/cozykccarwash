@@ -8,10 +8,11 @@
   <meta name="theme-color" content="#F8FAFC">
   <script>try{if(localStorage.getItem('ckc_theme')==='dark'){document.documentElement.dataset.theme='dark';document.querySelector('meta[name=theme-color]').content='#0A1626'}}catch(e){}</script>
   <meta property="og:title" content="Cozy K.C Car Wash — Get Cozy with us">
-  <meta property="og:description" content="We make dirty cars feel brand new. Book your wash online.">
+  <meta property="og:description" content="Cozy K.C Car Wash: exterior washes, full washes, interior cleaning and premium detailing. Book online and join Cozy Deals for a three-month free-wash trial.">
   <meta property="og:type" content="website">
-  <!-- TODO(owner): once the live domain is known, make og:image absolute (https://your-domain/assets/logo/og-image.png) -->
-  <meta property="og:image" content="assets/logo/og-image.png">
+  <!-- TODO(owner): once the live domain is known, change this address to it (link previews need a full address) -->
+  <meta property="og:image" content="https://pappiceecee.github.io/cozykccarwash/assets/img/og-preview.jpg">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/logo/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="assets/logo/favicon.ico" sizes="any">
   <link rel="apple-touch-icon" href="assets/logo/apple-touch-icon.png">
@@ -37,13 +38,13 @@
           <p class="lead">Hand washes, spotless interiors and showroom-finish detailing. Book online in about a minute.</p>
           <div class="cta-row">
             <a class="btn btn-primary btn-lg" href="book.html"><span class="roll"><span>Book Your Wash</span><span aria-hidden="true">Book Your Wash</span></span></a>
-            <a class="btn btn-wed btn-lg" href="#wednesday"><span class="roll"><span>Cozy Wednesday Specials</span><span aria-hidden="true">Cozy Wednesday Specials</span></span></a>
+            <a class="btn btn-wed btn-lg" href="cozy-wednesday.html"><span class="roll"><span>Cozy Wednesday Specials</span><span aria-hidden="true">Cozy Wednesday Specials</span></span></a>
           </div>
-          <p class="hero-next" id="hero-next" hidden></p>
+          <p class="hero-next" data-wed-next hidden></p>
         </div>
         <div class="hero-art">
-          <!-- TODO(owner): swap in your own photo. Put it in assets/img/ and change src and alt here (landscape, about 1200 x 900). -->
-          <img class="hero-photo" src="assets/img/hero.svg" width="1200" height="900" alt="A sparkling clean car" fetchpriority="high">
+          <!-- TODO(owner): swap in another photo any time: put it in assets/img/ and change src and alt here (landscape 4:3, about 1200 x 900). -->
+          <img class="hero-photo" src="assets/img/hero.jpg" width="900" height="675" alt="Blue sky over the Cozy K.C Car Wash yard, with the wash mural and the covered wash bay" fetchpriority="high">
         </div>
       </div>
     </section>
@@ -57,67 +58,34 @@
       </form>
     </div>
 
-    <section class="section" id="services" aria-labelledby="services-title">
+    <section class="section" aria-labelledby="services-title">
       <div class="container">
         <div class="sec-head">
           <h2 id="services-title">A wash for every car and every day</h2>
           <p class="lead">Prices start from the amount shown and depend on your vehicle size.</p>
         </div>
-        <div class="grid services" id="service-grid"></div>
+        <ul class="svc-mini" id="service-mini"></ul>
+        <p class="more"><a class="btn btn-dark" href="services.html">See all services</a></p>
       </div>
     </section>
 
-    <section class="section" id="wednesday" aria-labelledby="wed-title">
+    <section class="section flush" aria-labelledby="wed-title">
       <div class="container">
-        <div class="wed-card">
+        <div class="wed-card solo">
           <div class="wed-copy">
             <h2 id="wed-title">Cozy Wednesday: a saving on every service.</h2>
             <p>On our special Wednesdays every service is cheaper. The saving comes off your price automatically.</p>
-            <ul class="wed-dates" id="wed-dates" aria-label="Upcoming Cozy Wednesdays"></ul>
-            <p class="hint" id="wed-note"></p>
-            <a class="btn btn-dark btn-lg" id="wed-book" href="book.html">Book a wash</a>
+            <a class="btn btn-dark btn-lg" href="cozy-wednesday.html">See the dates and savings</a>
           </div>
-          <ul class="wed-tiles" id="wed-tiles" aria-label="Cozy Wednesday savings by service"></ul>
         </div>
       </div>
     </section>
 
-    <section class="section alt" id="about" aria-labelledby="about-title">
-      <div class="container split">
-        <div>
-          <h2 id="about-title">Getting your car clean should feel cozy</h2>
-          <p>Cozy K.C Car Wash looks after your vehicle the easy, friendly way. We take the time to do the small things properly, so you drive away happy.</p>
-        </div>
-        <div class="panel">
-          <h3>Opening hours</h3>
-          <table class="hours" id="hours"><caption class="sr">Opening hours</caption></table>
-          <p class="hint" style="margin-top:.8rem">Closed on public holidays and shutdown days shown in our latest news.</p>
-        </div>
-      </div>
-      <div class="container why" id="why" data-reveal>
-        <div class="why-item"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18M9 15l2 2 4-4"/></svg><b>Easy online booking</b><span>Service, vehicle, date and time in about a minute.</span></div>
-        <div class="why-item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"/></svg><b>Quality you can see</b><span>Careful hands and a close finish, every time.</span></div>
-        <div class="why-item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="8.5" r="1.2"/></svg><b>Clear pricing</b><span>Know your estimate before you book.</span></div>
-        <div class="why-item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/></svg><b>Friendly service</b><span>A warm welcome, every visit.</span></div>
-      </div>
-    </section>
-
-    <section class="section" id="deals" aria-labelledby="deals-title">
+    <section class="section alt" aria-labelledby="gal-title">
       <div class="container">
-        <div class="deals">
-          <div>
-            <h2 id="deals-title">Cozy Deals: a three-month free-wash trial.</h2>
-            <p>Optional. Every service can be booked without it.</p>
-            <p class="big-price" id="deals-price" data-pop></p>
-            <ul class="benefits" id="deals-benefits"></ul>
-            <button class="btn btn-primary" type="button" data-open="deals">Request to join</button>
-            <p class="hint" style="margin-top:.9rem;color:#C5D5E6">Membership starts only after your payment has been verified.</p>
-          </div>
-          <div>
-            <div class="member-card tilt" id="member-card" aria-label="Example membership card"></div>
-            <ul class="rules" id="deals-rules" aria-label="Membership rules"></ul>
-          </div>
-        </div>
+        <div class="sec-head"><h2 id="gal-title">See how we work</h2><p class="lead">Real photos from our car wash.</p></div>
+        <div class="gal three" id="gallery-teaser"></div>
+        <p class="more"><a class="btn btn-dark" href="gallery.html">Open the gallery</a></p>
       </div>
     </section>
 
@@ -133,42 +101,10 @@
       </div>
     </section>
 
-    <section class="section alt" id="news" aria-labelledby="news-title">
-      <div class="container">
-        <div class="sec-head"><h2 id="news-title">News &amp; updates</h2></div>
-        <div class="chips" id="news-filter" role="group" aria-label="Filter announcements by category"></div>
-        <div class="grid news-grid" id="news-list" aria-live="polite"></div>
-      </div>
-    </section>
-
-    <section class="section" id="contact" aria-labelledby="contact-title">
-      <div class="container split">
-        <div>
-          <h2 id="contact-title">Questions? Say hello.</h2>
-          <ul class="contact-list" id="contact-list"></ul>
-        </div>
-        <div class="panel">
-          <form data-form="contact" novalidate>
-            <h3>Send us a message</h3>
-            <div class="field"><label for="c-name">Your name</label>
-              <input id="c-name" name="c-name" data-rule="name" autocomplete="name" autocapitalize="words" required maxlength="2000" aria-describedby="c-name-e"><p class="err" id="c-name-e" role="alert" hidden></p></div>
-            <div class="field"><label for="c-email">Email address</label>
-              <input id="c-email" name="c-email" type="email" inputmode="email" autocapitalize="off" spellcheck="false" data-rule="email" autocomplete="email" required maxlength="2000" aria-describedby="c-email-e"><p class="err" id="c-email-e" role="alert" hidden></p></div>
-            <div class="field"><label for="c-message">Message</label>
-              <textarea id="c-message" name="c-message" rows="4" data-rule="message" required maxlength="2000" aria-describedby="c-message-e"></textarea><p class="err" id="c-message-e" role="alert" hidden></p></div>
-            <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
-            <p class="err form-err" role="alert" hidden></p>
-            <button class="btn btn-dark" type="submit">Send message</button>
-            <p class="hint" style="margin-top:.8rem">We reply by email.</p>
-          </form>
-        </div>
-      </div>
-    </section>
-
     <section class="cta-band" aria-labelledby="cta-title">
       <div class="container cta-inner" data-reveal>
         <h2 id="cta-title">Ready for a spotless clean?</h2>
-        <div class="cta-row"><a class="btn btn-primary btn-lg" href="book.html">Book Your Wash</a><a class="btn btn-wed btn-lg" href="#wednesday">Cozy Wednesday Specials</a></div>
+        <div class="cta-row"><a class="btn btn-primary btn-lg" href="book.html">Book Your Wash</a><a class="btn btn-wed btn-lg" href="cozy-wednesday.html">Cozy Wednesday Specials</a></div>
       </div>
     </section>
   </main>
@@ -177,7 +113,7 @@
   <noscript><p style="padding:1rem;text-align:center">Please turn on JavaScript to see our services and book online.</p></noscript>
   <script src="config.js"></script>
   <script src="js/site.js"></script>
-  <script src="js/home.js"></script>
+  <script src="js/pages.js"></script>
   <script src="js/fx.js"></script>
 </body>
 </html>

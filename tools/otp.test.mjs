@@ -121,7 +121,7 @@ test('success: the boxes turn into a green square and tick, the button reads Ver
   const { w, api } = await inbox(), go = $(w, '.otp-go');
   enterCode(w, '4821'); go.click();
   await until(() => state(w) === 'ok', 'ok state');
-  assert.equal(go.classList.contains('ok'), true); assert.equal($(w, '.otp-go .lbl').textContent, 'Verified'); assert.equal(go.disabled, true);
+  assert.equal(go.classList.contains('ok'), true); assert.equal($(w, '.otp-go .lbl').textContent, 'Verified'); assert.equal(go.disabled, true); assert.equal(go.hasAttribute('aria-busy'), false, 'no spinner next to the tick');
   assert.ok($(w, '.otp-morph svg path')); assert.equal(msg(w), '');
   assert.deepEqual(api.calls.find(c => c.path === '/v1/otp/verify').b, { challengeId: 'a'.repeat(32), code: '4821', label: 'Computer' });
   await until(() => state(w) === 'done', 'verified screen');

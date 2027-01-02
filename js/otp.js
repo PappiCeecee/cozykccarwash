@@ -119,7 +119,7 @@ const CKCOtp = (() => {
     function success(b) {
       keep.set(DEV, { email: S.email, token: b.device }); keep.set(SES, b.session, 'sessionStorage');
       S.result = { email: S.email, session: b.session, device: b.device };
-      state('ok'); go.disabled = true; go.classList.add('ok'); $q('.otp-go .lbl').textContent = 'Verified'; say('', '');
+      state('ok'); go.disabled = true; go.removeAttribute('aria-busy'); go.classList.add('ok'); $q('.otp-go .lbl').textContent = 'Verified'; say('', '');
       setTimeout(() => { state('done'); $q('.s-done .otp-h').focus({ preventScroll: true }); }, calm ? 350 : 1500);
     }
 
